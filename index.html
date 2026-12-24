@@ -2166,7 +2166,7 @@
             const o = id ? DB.operators.find(x=>x.id===id) : { name:'', username:'', password:'', role:'kasir', status:'Aktif', permissions:defaultPermissions('kasir') };
             openModal(id?'Edit Operator':'+ Tambah Operator', `<form onsubmit="saveOp(event,'${id||''}')" style="display:flex;flex-direction:column;gap:10px;">
                 <input id="op-nm" class="input" required value="${o.name}" placeholder="Nama Lengkap">
-                <div class="grid-2"><input id="op-un" class="input" required value="${o.username}" placeholder="Username"><div class="pwd-wrap"><input id="op-pw" type="password" class="input" required value="${o.password}" placeholder="Password"><button type="button" class="pwd-toggle" onclick="togglePwd('op-pw', this)">Lihat</button></div></div>
+                <div class="grid-2"><input id="op-un" class="input" required value="${o.username}" placeholder="Username"><div class="pwd-wrap"><input id="op-pw" type="password" class="input" required value="${o.password}" placeholder="Password"><button type="button" class="pwd-toggle" onclick="togglePwd('op-pw', this)" aria-label="Lihat password"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 9c2.5 4 6 6 10 6s7.5-2 10-6M5 12.5 3.5 15M12 15v3M19 12.5l1.5 2.5"/></svg></button></div></div>
                 <div class="grid-2"><select id="op-rl" class="select" onchange="setOpPreset(this.value)"><option value="admin" ${o.role==='admin'?'selected':''}>Admin</option><option value="kasir" ${o.role==='kasir'?'selected':''}>Kasir</option><option value="gudang" ${o.role==='gudang'?'selected':''}>Gudang</option></select><select id="op-st" class="select"><option value="Aktif" ${o.status==='Aktif'?'selected':''}>Aktif</option><option value="Nonaktif" ${o.status==='Nonaktif'?'selected':''}>Nonaktif</option></select></div>
                 <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px;">
                     <div class="form-label" style="margin-bottom:6px;">Hak Akses (Permissions)</div>
@@ -2216,5 +2216,15 @@
     <script>
         if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
     </script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+// Ikon mata buka/tutup untuk password
+const eye = open => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${open ? '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' : '<path d="M2 9c2.5 4 6 6 10 6s7.500-2 10-6M5 12.500 3.500 15M12 15v3M19 12.500l1.500 2.500"/>'}</svg>`;
+const setEye = (btn, show) => { btn.innerHTML = eye(show); btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Lihat password'); };
+togglePwd = (id, btn) => { const i = $(id), show = i.type === 'password'; i.type = show ? 'text' : 'password'; setEye(btn, show); };
+setEye(document.querySelector('#login-screen .pwd-toggle'), false);
+})();
+</script>
 </body>
 </html>
