@@ -1,6 +1,6 @@
 # KasirPintar POS - Manajemen Toko Lengkap
 
-Aplikasi kasir (Point of Sale) berbahasa Indonesia untuk toko kecil: penjualan, stok, pembelian, arus kas, hutang piutang, dan laporan. Seluruh aplikasi ada dalam satu file, `index.html`, tanpa server, database, atau proses build.
+Aplikasi kasir (Point of Sale) berbahasa Indonesia untuk toko kecil: penjualan, stok, pembelian, arus kas, hutang piutang, dan laporan. Aplikasi utamanya ada di `index.html`, tanpa server, database, atau proses build.
 
 ## Fitur
 
@@ -8,11 +8,14 @@ Aplikasi kasir (Point of Sale) berbahasa Indonesia untuk toko kecil: penjualan, 
 - **Kasir / Etalase**: cari nama atau barcode, filter kategori, keranjang belanja.
 - **Pembayaran**: Tunai, Transfer / QRIS, dan Tempo (hutang dengan DP dan jatuh tempo). Tempo hanya untuk pelanggan terdaftar.
 - **Diskon**: nominal, persen, atau promo dengan minimal belanja.
-- **Struk**: tampil setelah transaksi dan bisa dicetak.
+- **Struk**: bisa dicetak atau dikirim lewat WhatsApp.
+- **Harga grosir dan member**: otomatis dipakai saat pelanggan berkategori Grosir atau Member dipilih di pembayaran.
+- **Scan barcode** dengan kamera HP (perlu HTTPS dan browser yang mendukung, misalnya Chrome Android).
 - **Riwayat Penjualan**: cari transaksi, cetak ulang struk, retur sebagian atau seluruhnya, dan batalkan transaksi.
 
 ### Produk dan stok
-- Produk, harga beli dan jual, kategori, batas stok minimum.
+- Produk, harga beli, jual, grosir dan member, kategori, batas stok minimum.
+- Pembelian per kemasan (kodi, dus) yang otomatis dihitung ke satuan eceran.
 - Riwayat mutasi stok dan stok opname.
 - Peringatan stok menipis di Dashboard.
 - Pembelian / kulakan (tunai atau tempo) dan retur pembelian.
@@ -25,6 +28,7 @@ Aplikasi kasir (Point of Sale) berbahasa Indonesia untuk toko kecil: penjualan, 
 ### Laporan
 - Dashboard dengan grafik.
 - Laporan harian, bulanan, tahunan, dan saldo.
+- Estimasi laba bersih = laba kotor + pendapatan lain - biaya usaha.
 - Ekspor CSV berisi rincian transaksi (tombol **Excel**).
 
 ### Data dan pengguna
@@ -42,7 +46,9 @@ Aplikasi kasir (Point of Sale) berbahasa Indonesia untuk toko kecil: penjualan, 
 3. Pilih **Deploy from a branch**, branch `main`, folder `/ (root)`, lalu **Save**.
 4. Buka `https://malja321999.github.io/kasirpintar_pos_manajemen_toko_lengkap/`.
 
-Koneksi internet diperlukan untuk memuat grafik (Chart.js dari CDN).
+## Pasang di HP dan pakai tanpa internet
+
+Buka alamat GitHub Pages di Chrome, lalu pilih menu **⋮ → Tambahkan ke layar utama**. Setelah pernah dibuka sekali dengan internet, aplikasi tetap bisa dipakai saat offline. Kirim struk WhatsApp tetap memerlukan internet.
 
 ## Akun awal
 

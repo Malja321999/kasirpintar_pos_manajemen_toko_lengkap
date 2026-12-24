@@ -4,10 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KasirPintar POS - Manajemen Toko Lengkap</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#2c3e50">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <!-- Chart.js & Lucide Icons CDN (layout & icons DO NOT depend on these) -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+        <style>
         /* ============================================================
            STANDALONE, ZERO-DEPENDENCY CSS DESIGN SYSTEM
            ============================================================ */
@@ -452,7 +454,7 @@
         #modal-footer {
             flex-shrink: 0; padding: 12px 16px;
             border-top: 1px solid #e2e8f0; background: #fff;
-            display: flex; align-items: center; gap: 10px;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
         }
         #modal-box {
             width: 100%; max-width: 500px; max-height: 90vh;
@@ -652,6 +654,7 @@
             document.getElementById('modal-overlay').classList.remove('hidden');
         }
         function closeModal() {
+            stopScanner();
             document.getElementById('modal-overlay').classList.add('hidden');
             const foot = document.getElementById('modal-footer');
             if (foot) { foot.innerHTML = ''; foot.classList.add('hidden'); }
@@ -741,6 +744,7 @@
                 toast('Pelanggan Umum tidak bisa hutang, dialihkan ke Tunai', 'warn');
             }
             if (warn) warn.style.display = isUmum ? 'block' : 'none';
+            repriceCart(cus);
         }
         function onPayMethodChange(method) {
             const cashBox = document.getElementById('p-cash-box');
@@ -852,7 +856,7 @@
                 <div class="receipt-hr"></div>
                 <div style="text-align:center;font-size:11px;">Terima kasih atas kunjungan Anda!</div>
             </div>`;
-            const footer = `<button class="btn btn-slate" onclick="closeModal()">Tutup</button><button class="btn btn-primary" style="flex:1;" onclick="printEl(document.getElementById('receipt-print').outerHTML)">Cetak Struk</button>`;
+            const footer = `<button class="btn btn-slate" onclick="closeModal()">Tutup</button><a class="btn btn-emerald" href="${waLink(s)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn btn-primary" style="flex:1;" onclick="printEl(document.getElementById('receipt-print').outerHTML)">Cetak Struk</button>`;
             openModal(`Struk ${s.id}`, html, 380, footer);
         }
 
@@ -1280,6 +1284,7 @@
                             <input id="pos-search" class="input" value="${posSearch}" oninput="posSearch=this.value; updatePOSGrid()" onkeydown="if(event.key==='Enter'){event.preventDefault(); scanEnter(this.value);}" placeholder="[F2] Cari nama barang atau scan barcode...">
                             <span class="search-kbd">F2</span>
                         </div>
+                        <button type="button" class="btn btn-slate" onclick="openScanner()">📷 Scan Barcode</button>
                         <div class="cat-tabs">
                             <button class="cat-tab ${posCategory === 'all' ? 'active' : ''}" onclick="posCategory='all'; renderPOS(document.getElementById('content-area'))">Semua</button>
                             ${DB.categories.map(c => `<button class="cat-tab ${posCategory === c.id ? 'active' : ''}" onclick="posCategory='${c.id}'; renderPOS(document.getElementById('content-area'))">${c.name}</button>`).join('')}
@@ -1628,7 +1633,7 @@
         function reportRows(label, prefix) {
             const sl = DB.sales.filter(s => s.date.startsWith(prefix)), cf = DB.cashflows.filter(c => c.date.startsWith(prefix)), buy = DB.purchases.filter(p => p.date.startsWith(prefix));
             const omzet = sl.reduce((a, s) => a + s.total, 0), hpp = sl.reduce((a, s) => a + (s.hpp || 0), 0);
-            return [[label, prefix], ['OMSET', omzet], ['LABA', omzet - hpp], [],
+            return [[label, prefix], ['OMSET', omzet], ['LABA KOTOR', omzet - hpp], ['LABA BERSIH', netProfit(omzet - hpp, prefix)], [],
                 ['RINCIAN PENJUALAN'], ['Nota', 'Tanggal', 'Jam', 'Pelanggan', 'Kasir', 'Metode', 'Barang', 'Jumlah', 'Harga', 'Retur', 'Total Nota'],
                 ...sl.flatMap(s => s.items.map((i, n) => [s.id, s.date, s.time, s.customerName, s.operator, s.method, i.name, i.qty, i.price, i.returned || 0, n ? '' : s.total])), [],
                 ['PEMBELIAN'], ['Tanggal', 'Pemasok', 'Barang', 'Jumlah', 'Total'], ...buy.map(b => [b.date, b.supplierName, b.itemName, b.qty, b.total]), [],
@@ -1829,6 +1834,107 @@
         }
 
         // ============================================================
+        // LABA BERSIH, HARGA PELANGGAN, SATUAN BELI, SCAN, WHATSAPP
+        // ============================================================
+        // Laba bersih = laba kotor + pendapatan lain - biaya usaha.
+        // Uang penjualan, kulakan, pelunasan dan pengembalian bukan pendapatan/biaya (sudah ada di laba kotor).
+        function netProfit(gross, prefix) {
+            const skipIn = ['Penjualan', 'Bayar Piutang', 'Retur Pembelian'], skipOut = ['Kulakan', 'Bayar Hutang', 'Retur Penjualan', 'Pembatalan'];
+            return DB.cashflows.filter(c => c.date.startsWith(prefix)).reduce((n, c) =>
+                c.type === 'in' ? (skipIn.includes(c.category) ? n : n + c.amount) : (skipOut.includes(c.category) ? n : n - c.amount), gross);
+        }
+        function netBlock(gross, prefix) {
+            return `<div class="rpt-sub-head">ESTIMASI LABA BERSIH</div><div class="rpt-kpi-val" style="font-size:17px;">${fmtNum(netProfit(gross, prefix))}</div><div style="font-size:11px;color:#64748b;text-align:center;padding:0 10px 8px;border-bottom:1px solid var(--border-dark);">Laba kotor + pendapatan lain - biaya usaha</div>`;
+        }
+
+        function priceFor(p, customerName) {
+            const cat = DB.customers.find(c => c.name === customerName)?.category;
+            return (cat === 'Grosir' && p.wholesalePrice) || (cat === 'Member' && p.memberPrice) || p.sellPrice;
+        }
+        function repriceCart(customerName) {
+            const before = cartTotals().total;
+            cart.forEach(i => { const p = DB.products.find(x => x.id === i.productId); if (p) i.price = priceFor(p, customerName); });
+            const after = cartTotals().total;
+            if (before === after) return;
+            refreshCart();
+            const list = document.getElementById('m-cart-list'); if (list) list.innerHTML = buildModalCartList();
+            const paid = document.getElementById('p-paid'); if (paid && Number(paid.value) === before) paid.value = after;
+            recalcPay();
+        }
+
+        function openBuyModal() {
+            openModal('Catat Pembelian', `<form onsubmit="saveBuy(event)" style="display:flex;flex-direction:column;gap:10px;">
+                ${field('Pemasok', `<select id="b-sup" class="select">${DB.suppliers.map(s => `<option value="${escH(s.name)}">${escH(s.name)}</option>`).join('')}</select>`)}
+                ${field('Produk', `<select id="b-prod" class="select" onchange="fillBuyUnits()">${DB.products.map(p => `<option value="${p.id}">${escH(p.name)}</option>`).join('')}</select>`)}
+                <div class="grid-2">${field('Jumlah', '<input id="b-qty" type="number" min="1" step="1" value="10" class="input" required oninput="previewBuy()">')}${field('Satuan', '<select id="b-unit" class="select" onchange="previewBuy()"></select>')}</div>
+                <div id="b-info" style="font-size:12px;font-weight:700;color:#475569;"></div>
+                ${field('Pembayaran', '<select id="b-met" class="select"><option value="Tunai">Tunai</option><option value="Tempo">Tempo</option></select>')}
+                <button class="btn btn-primary btn-block" type="submit">Simpan Pembelian</button></form>`, 420);
+            fillBuyUnits();
+        }
+        function fillBuyUnits() {
+            const p = DB.products.find(x => x.id === val('b-prod')), u = document.getElementById('b-unit'); if (!p || !u) return;
+            u.innerHTML = '<option value="1">Eceran (satuan stok)</option>' + (p.packSize > 1 ? `<option value="${p.packSize}">${escH(p.packName || 'Kemasan')} (isi ${p.packSize})</option>` : '');
+            previewBuy();
+        }
+        function previewBuy() {
+            const p = DB.products.find(x => x.id === val('b-prod')); if (!p) return;
+            const pcs = (parseInt(val('b-qty'), 10) || 0) * (Number(val('b-unit')) || 1);
+            document.getElementById('b-info').textContent = `Stok masuk ${pcs} • Total ${fmtRp(pcs * p.buyPrice)}`;
+        }
+        function saveBuy(e) {
+            e.preventDefault();
+            const sup = val('b-sup'), p = DB.products.find(x => x.id === val('b-prod')), met = val('b-met');
+            const qty = (parseInt(val('b-qty'), 10) || 0) * (Number(val('b-unit')) || 1);
+            if (!p || qty <= 0) return;
+            const total = p.buyPrice * qty, id = genId('BUY'), today = todayISO();
+            p.stock += qty;
+            DB.purchases.push({ id, date: today, supplierName: sup, itemName: p.name, qty, price: p.buyPrice, total, method: met });
+            DB.stockHistory.unshift({ id: genId('SH'), date: today, productName: p.name, type: 'in', qty, note: `Pembelian ${id}` });
+            if (met === 'Tempo') DB.debts.unshift({ id: genId('HT'), date: today, dueDate: addDaysISO(today, 14), refId: id, supplierName: sup, total, paid: 0, status: 'Belum Lunas', payments: [] });
+            else addCash('out', total, 'Kulakan', `Pembelian ${id}`);
+            done('Pembelian tersimpan');
+        }
+
+        let scanStream = null;
+        function stopScanner() { if (scanStream) scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+        async function openScanner() {
+            if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) { toast('Scan kamera tidak didukung di browser ini', 'warn'); return; }
+            try {
+                stopScanner();
+                scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                openModal('Scan Barcode', '<video id="scan-video" autoplay playsinline muted style="width:100%;border-radius:10px;background:#000;"></video><p style="font-size:12px;color:#64748b;margin-top:8px;">Arahkan kamera ke barcode.</p>', 420);
+                const video = document.getElementById('scan-video'); video.srcObject = scanStream;
+                const detector = new BarcodeDetector();
+                const loop = async () => {
+                    if (!scanStream || !video.isConnected) { stopScanner(); return; }
+                    const found = await detector.detect(video).catch(() => []);
+                    if (!scanStream) return;
+                    if (found.length) {
+                        const code = found[0].rawValue, p = DB.products.find(x => x.barcode === code);
+                        closeModal();
+                        if (p) { addCart(p.id); toast(`${p.name} masuk keranjang`); } else toast(`Barcode ${code} belum terdaftar`, 'warn');
+                        return;
+                    }
+                    setTimeout(loop, 250);
+                };
+                loop();
+            } catch (e) { stopScanner(); toast('Kamera tidak bisa dibuka di tampilan ini', 'warn'); }
+        }
+
+        function waLink(s) {
+            let phone = (DB.customers.find(c => c.name === s.customerName)?.phone || '').replace(/\D/g, '');
+            if (phone.startsWith('0')) phone = '62' + phone.slice(1);
+            if (phone.length < 9) phone = '';
+            const text = [`*${DB.storeName}*`, DB.storeAddress, `Nota: ${s.id}`, `${fmtDate(s.date)} ${s.time}`, '',
+                ...s.items.map(i => `${i.name}\n  ${i.qty} x ${fmtNum(i.price)} = ${fmtNum(i.qty * i.price)}`), '',
+                s.discountTotal ? `Diskon: -${fmtRp(s.discountTotal)}` : null, s.refunded ? `Retur: -${fmtRp(s.refunded)}` : null,
+                `*TOTAL: ${fmtRp(s.total)}*`, `Bayar (${s.method}): ${fmtRp(s.paid)}`, s.change ? `Kembali: ${fmtRp(s.change)}` : null,
+                s.voided ? '** DIBATALKAN **' : null, '', 'Terima kasih!'].filter(x => x !== null).join('\n');
+            return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+        }
+
+        // ============================================================
         // 6. ARUS KAS (PEMASUKAN & PENGELUARAN)
         // ============================================================
         function renderCashflow(el) {
@@ -1900,7 +2006,7 @@
                 <div style="padding:10px;text-align:center;background:#f8fafc;border-bottom:1px solid var(--border-dark);"><input type="date" class="input" style="width:auto;display:inline-block;padding:5px 10px;" value="${rptDay}" onchange="rptDay=this.value; renderReportDay(document.getElementById('content-area'))"></div>
                 <div class="rpt-kpi-2"><div class="rpt-kpi-cell"><div class="rpt-sub-head">LABA</div><div class="rpt-kpi-val">${fmtNum(laba)}</div></div><div class="rpt-kpi-cell"><div class="rpt-sub-head">OMSET</div><div class="rpt-kpi-val">${fmtNum(omzet)}</div></div></div>
                 <div class="rpt-kpi-2"><div class="rpt-kpi-cell"><div class="rpt-sub-head">PEMASUKAN</div><div class="rpt-kpi-val" style="color:var(--emerald);">${fmtNum(pIn)}</div></div><div class="rpt-kpi-cell"><div class="rpt-sub-head">PENGELUARAN</div><div class="rpt-kpi-val" style="color:var(--rose);">${fmtNum(pOut)}</div></div></div>
-                <div class="rpt-sub-head">ESTIMASI LABA BERSIH</div><div class="rpt-kpi-val" style="font-size:17px;border-bottom:1px solid var(--border-dark);">${fmtNum(laba + pIn - pOut)}</div>
+                ${netBlock(laba, rptDay)}
                 <div class="rpt-section-head">KEUANGAN</div>
                 <div class="rpt-row"><div><strong>KAS</strong><div style="font-size:11px;color:#64748b;">${fmtNum(pIn)} - ${fmtNum(pOut)}</div></div><strong>${fmtNum(pIn - pOut)}</strong></div>
                 <div class="rpt-section-head">TRANSAKSI OPERATOR</div>
@@ -1925,6 +2031,7 @@
                 </div>
                 <div class="rpt-kpi-2"><div class="rpt-kpi-cell"><div class="rpt-sub-head">LABA</div><div class="rpt-kpi-val">${fmtNum(laba)}</div></div><div class="rpt-kpi-cell"><div class="rpt-sub-head">OMSET</div><div class="rpt-kpi-val">${fmtNum(omzet)}</div></div></div>
                 <div class="rpt-kpi-2"><div class="rpt-kpi-cell"><div class="rpt-sub-head">PEMASUKAN</div><div class="rpt-kpi-val" style="color:var(--emerald);">${fmtNum(pIn)}</div></div><div class="rpt-kpi-cell"><div class="rpt-sub-head">PENGELUARAN</div><div class="rpt-kpi-val" style="color:var(--rose);">${fmtNum(pOut)}</div></div></div>
+                ${netBlock(laba, ym)}
                 <div class="rpt-section-head">TRANSAKSI PENJUALAN</div>
                 <div class="table-wrap"><table class="rpt-table"><thead><tr><th>TANGGAL</th><th class="text-right">LABA</th><th class="text-right">NILAI</th></tr></thead><tbody>
                     ${sl.map(s=>`<tr><td>${fmtDate(s.date)}</td><td class="text-right">${fmtNum(s.total-(s.hpp||0))}</td><td class="text-right">${fmtNum(s.total)}</td></tr>`).join('') || `<tr><td colspan="3" class="text-center">Kosong</td></tr>`}
@@ -1946,6 +2053,7 @@
             el.innerHTML = `<div class="page-scroll"><div class="rpt-card">${rptBar('Laporan Tahunan', 'expYear', 'prtRpt')}<div id="rpt-print">
                 <div style="padding:8px;text-align:center;background:#f8fafc;"><select class="select" style="width:120px;display:inline-block;" onchange="rptYear=Number(this.value); renderReportYear(document.getElementById('content-area'))">${[2025,2026,2027].map(y=>`<option value="${y}" ${rptYear===y?'selected':''}>${y}</option>`).join('')}</select></div>
                 <div class="rpt-kpi-2"><div class="rpt-kpi-cell"><div class="rpt-sub-head">LABA</div><div class="rpt-kpi-val">${fmtNum(laba)}</div></div><div class="rpt-kpi-cell"><div class="rpt-sub-head">OMSET</div><div class="rpt-kpi-val">${fmtNum(omzet)}</div></div></div>
+                ${netBlock(laba, ys)}
                 <div class="rpt-section-head">PERINGKAT CUSTOMER</div>
                 <table class="rpt-table"><thead><tr><th class="text-center">NO</th><th>NAMA</th><th class="text-right">NILAI</th></tr></thead><tbody>${Object.entries(cus).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>`<tr><td class="text-center">${i+1}</td><td>${n}</td><td class="text-right">${fmtNum(v)}</td></tr>`).join('')}</tbody></table>
                 <div class="rpt-section-head">PERINGKAT SUPPLIER</div>
@@ -1986,13 +2094,15 @@
                 <div class="grid-2"><input id="pr-bc" class="input" required value="${p.barcode}" placeholder="Barcode"><select id="pr-cat" class="select">${DB.categories.map(c=>`<option value="${c.id}" ${c.id===p.categoryId?'selected':''}>${c.name}</option>`).join('')}</select></div>
                 <input id="pr-nm" class="input" required value="${p.name}" placeholder="Nama Produk">
                 <div class="grid-2"><input id="pr-buy" type="number" class="input" required value="${p.buyPrice}" placeholder="Harga Beli"><input id="pr-sell" type="number" class="input" required value="${p.sellPrice}" placeholder="Harga Jual"></div>
+                <div class="grid-2">${field('Harga Grosir (opsional)', `<input id="pr-gro" type="number" min="0" class="input" value="${p.wholesalePrice || ''}">`)}${field('Harga Member (opsional)', `<input id="pr-mem" type="number" min="0" class="input" value="${p.memberPrice || ''}">`)}</div>
+                <div class="grid-2">${field('Nama Kemasan Beli', `<input id="pr-pack" class="input" placeholder="mis. kodi, dus" value="${escH(p.packName || '')}">`)}${field('Isi per Kemasan', `<input id="pr-size" type="number" min="0" class="input" value="${p.packSize || ''}">`)}</div>
                 <div class="grid-2"><input id="pr-stk" type="number" class="input" required value="${p.stock}" placeholder="Stok"><input id="pr-min" type="number" class="input" required value="${p.minStock}" placeholder="Min Stok"></div>
                 <button type="submit" class="btn btn-primary btn-block">Simpan</button>
             </form>`);
         }
         function saveProd(e, id) {
             e.preventDefault();
-            const d = { id: id||genId('P'), barcode:document.getElementById('pr-bc').value.trim(), categoryId:document.getElementById('pr-cat').value, name:document.getElementById('pr-nm').value.trim(), buyPrice:Number(document.getElementById('pr-buy').value)||0, sellPrice:Number(document.getElementById('pr-sell').value)||0, stock:Number(document.getElementById('pr-stk').value)||0, minStock:Number(document.getElementById('pr-min').value)||0 };
+            const d = { id: id||genId('P'), barcode:document.getElementById('pr-bc').value.trim(), categoryId:document.getElementById('pr-cat').value, name:document.getElementById('pr-nm').value.trim(), buyPrice:Number(document.getElementById('pr-buy').value)||0, sellPrice:Number(document.getElementById('pr-sell').value)||0, stock:Number(document.getElementById('pr-stk').value)||0, minStock:Number(document.getElementById('pr-min').value)||0, wholesalePrice:Number(val('pr-gro'))||0, memberPrice:Number(val('pr-mem'))||0, packName:clean(val('pr-pack')), packSize:parseInt(val('pr-size'),10)||0 };
             if (id) { const i=DB.products.findIndex(x=>x.id===id); if(i>=0) DB.products[i]=d; } else DB.products.unshift(d);
             saveDB(); closeModal(); playBeep('ok'); toast('Produk disimpan'); renderProducts(document.getElementById('content-area'));
         }
@@ -2007,23 +2117,6 @@
 
         function renderPurchases(el) {
             el.innerHTML = `<div class="page-scroll"><div class="toolbar"><strong>Pembelian / Kulakan</strong><button class="btn btn-primary" onclick="openBuyModal()">+ Catat Pembelian</button></div><div class="card"><div class="table-wrap"><table><thead><tr><th>ID</th><th>Tanggal</th><th>Supplier</th><th>Produk</th><th class="text-center">Qty</th><th class="text-right">Total</th></tr></thead><tbody>${DB.purchases.slice().reverse().map(b=>`<tr><td class="font-mono">${b.id}</td><td>${fmtDate(b.date)}</td><td>${b.supplierName}</td><td>${b.itemName}</td><td class="text-center">${b.qty}</td><td class="text-right"><strong>${fmtRp(b.total)}</strong></td></tr>`).join('')}</tbody></table></div></div></div>`;
-        }
-        function openBuyModal() {
-            openModal('Catat Pembelian', `<form onsubmit="saveBuy(event)" style="display:flex;flex-direction:column;gap:10px;">
-                <select id="b-sup" class="select">${DB.suppliers.map(s=>`<option value="${s.name}">${s.name}</option>`).join('')}</select>
-                <select id="b-prod" class="select">${DB.products.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
-                <div class="grid-2"><input id="b-qty" type="number" min="1" value="10" class="input" required><select id="b-met" class="select"><option value="Tunai">Tunai</option><option value="Tempo">Tempo</option></select></div>
-                <button class="btn btn-primary btn-block" type="submit">Simpan Pembelian</button>
-            </form>`, 400);
-        }
-        function saveBuy(e) {
-            e.preventDefault();
-            const sup=document.getElementById('b-sup').value, p=DB.products.find(x=>x.id===document.getElementById('b-prod').value), qty=Number(document.getElementById('b-qty').value)||0, met=document.getElementById('b-met').value;
-            if(!p||qty<=0) return; const total=p.buyPrice*qty, id=genId('BUY'), today=todayISO();
-            p.stock+=qty; DB.purchases.push({id, date:today, supplierName:sup, itemName:p.name, qty, price:p.buyPrice, total, method:met});
-            if(met==='Tempo') DB.debts.unshift({id:genId('HT'), date:today, refId:id, supplierName:sup, total, paid:0, status:'Belum Lunas'});
-            else { DB.cashbox.balance=Math.max(0,DB.cashbox.balance-total); DB.cashflows.unshift({id:genId('CF'),date:today,type:'out',category:'Kulakan',note:`Pembelian ${id}`,amount:total,operator:currentUser?.username||'admin'}); }
-            saveDB(); closeModal(); playBeep('ok'); toast('Pembelian tersimpan'); renderPurchases(document.getElementById('content-area'));
         }
         function renderSalesReturn(el) { el.innerHTML=`<div class="page-scroll"><strong>Retur Penjualan</strong><div class="card"><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Ref</th><th>Produk</th><th class="text-center">Qty</th><th class="text-right">Nilai</th></tr></thead><tbody>${DB.salesReturns.map(r=>`<tr><td>${fmtDate(r.date)}</td><td class="font-mono">${r.refId}</td><td>${r.itemName}</td><td class="text-center">${r.qty}</td><td class="text-right" style="color:var(--rose);">${fmtRp(r.amount)}</td></tr>`).join('')}</tbody></table></div></div></div>`; }
 
@@ -2119,6 +2212,9 @@
                 } else if (e.key === 'Escape') closeModal();
             });
         };
+    </script>
+    <script>
+        if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
     </script>
 </body>
 </html>
