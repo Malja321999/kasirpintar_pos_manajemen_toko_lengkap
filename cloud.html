@@ -2262,7 +2262,7 @@ async function enter() {
   let m = (await run(sb.from('members').select('*').eq('user_id', user.id)))[0];
   if (!m) {
     if (!confirm('Akun ini belum punya toko. Buat toko BARU sebagai admin? (Kasir: pilih Batal, minta admin mendaftarkan Anda)')) return sb.auth.signOut();
-    await run(sb.rpc('create_store', { p_name: 'KasirPintar Mart', p_owner: 'Admin' }));
+    await run(sb.rpc('create_store', { p_name: user.user_metadata?.store || 'KasirPintar Mart', p_owner: user.user_metadata?.name || user.user_metadata?.full_name || 'Admin' }));
     m = (await run(sb.from('members').select('*').eq('user_id', user.id)))[0];
   }
   store = m.store_id;
@@ -2346,17 +2346,10 @@ const notYet = e => { e?.preventDefault?.(); toast('Fitur ini belum tersambung k
 confirmDeleteDebt = saveReturn = addCash = savePromo = delPromo = saveBuyReturn = saveClosing = savePassword = restoreData = delCashflow = saveOp = delOp = notYet;
 
 $('login-username').placeholder = 'Email';
-$('login-password').placeholder = 'Password Supabase';
+$('login-password').placeholder = 'Password';
 const form = $('login-username').form, back = location.origin + location.pathname;
 const button = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-slate btn-block'; b.textContent = label; b.onclick = fn; form.appendChild(b); };
-button('Daftar akun baru', async () => {
-  const email = $('login-username').value.trim(), password = $('login-password').value;
-  if (!email || password.length < 8) return toast('Isi email dan password minimal 8 karakter, lalu tekan Daftar', 'warn');
-  try {
-    const data = await run(sb.auth.signUp({ email, password, options: { emailRedirectTo: back } }));
-    if (data.session) await enter(); else toast('Cek email Anda untuk konfirmasi, lalu login');
-  } catch (e) { fail(e); }
-});
+button('Daftar akun baru', () => { location.hash = 'daftar'; });
 button('Masuk dengan Google', () => run(sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back } })).catch(fail));
 // Lanjutkan sesi (setelah kembali dari Google, tautan email, atau muat ulang)
 sb.auth.getSession().then(({ data }) => { if (data.session && !store) return enter(); }).catch(fail);
@@ -2365,6 +2358,29 @@ const eye = open => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none"
 const setEye = (btn, show) => { btn.innerHTML = eye(show); btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Lihat password'); };
 togglePwd = (id, btn) => { const i = $(id), show = i.type === 'password'; i.type = show ? 'text' : 'password'; setEye(btn, show); };
 setEye(document.querySelector('#login-screen .pwd-toggle'), false);
+// Halaman pendaftaran (#daftar)
+const reg = document.createElement('form');
+reg.style.cssText = 'display:none;flex-direction:column;gap:12px';
+const field = (id, label, type, extra = '') => `<label>${label}<input id="${id}" type="${type}" class="input" ${extra}></label>`;
+const secret = (id, label) => `<label>${label}<div class="pwd-wrap"><input id="${id}" type="password" class="input" required minlength="8" autocomplete="new-password"><button type="button" class="pwd-toggle" onclick="togglePwd('${id}', this)"></button></div></label>`;
+reg.innerHTML = '<h2 style="margin:0">Daftar Akun Baru</h2>' + field('r-name', 'Nama lengkap', 'text', 'required') + field('r-store', 'Nama toko (kosongkan jika Anda kasir)', 'text') + field('r-email', 'Email', 'email', 'required autocomplete="email"') + secret('r-pw', 'Password (minimal 8 karakter)') + secret('r-pw2', 'Ulangi password') + '<p id="r-msg" role="status" style="margin:0"></p><button type="submit" class="btn btn-primary btn-block">Daftar</button><button type="button" id="r-back" class="btn btn-slate btn-block">Sudah punya akun? Masuk</button>';
+form.after(reg);
+reg.querySelectorAll('.pwd-toggle').forEach(b => setEye(b, false));
+const route = () => { const on = location.hash === '#daftar'; reg.style.display = on ? 'flex' : 'none'; form.style.display = on ? 'none' : 'flex'; };
+addEventListener('hashchange', route); route();
+$('r-back').onclick = () => { location.hash = ''; };
+reg.onsubmit = async e => {
+  e.preventDefault();
+  const say = t => { $('r-msg').textContent = t; }, btn = reg.querySelector('[type=submit]');
+  if ($('r-pw').value !== $('r-pw2').value) return say('Ulangan password tidak sama.');
+  btn.disabled = true; say('Mendaftarkan…');
+  try {
+    const data = await run(sb.auth.signUp({ email: text('r-email'), password: $('r-pw').value, options: { emailRedirectTo: back, data: { name: text('r-name'), store: text('r-store') } } }));
+    if (data.session) { location.hash = ''; await enter(); say(''); }
+    else say('Cek email Anda untuk konfirmasi, lalu masuk. Jika sudah pernah daftar, langsung masuk saja.');
+  } catch (err) { say('Gagal mendaftar: ' + err.message); }
+  finally { btn.disabled = false; }
+};
 setInterval(() => { if (store && !busy) load().catch(() => {}); }, 30000);
 })();
 </script>
