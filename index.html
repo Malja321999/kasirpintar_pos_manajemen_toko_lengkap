@@ -536,6 +536,27 @@
             #print-area .receipt { max-width: 80mm; margin: 0 auto; }
         }
     </style>
+<style>
+@media screen {
+:root { --primary:#0f766e; --primary-hover:#115e59; }
+.btn { min-height:40px; border-radius:10px; }
+.btn-sm, [class*="-soft"] { min-height:32px; }
+.btn-block { min-height:46px; font-size:14px; }
+.btn-slate { background:transparent; color:var(--text); border:1px solid var(--border-dark); }
+.btn-slate:hover { background:var(--border); }
+.btn:focus-visible, #theme-btn:focus-visible { outline:3px solid #f59e0b; outline-offset:2px; }
+#theme-btn { min-height:36px; padding:0 12px; border-radius:999px; border:1px solid rgba(255,255,255,.4); background:#1e293b; color:#fff; font-size:12px; font-weight:600; }
+#theme-btn.floating { position:fixed; top:12px; right:12px; z-index:9999; }
+html.dark { color-scheme:dark; --navy:#111c27; --navy-dark:#0b131b; --navy-light:#1b2a38; --bg:#0f1820; --surface:#18242f; --border:#2a3a48; --border-dark:#415465; --text:#e6edf3; --text-muted:#9fb0bf; --emerald-bg:#0f2f26; --rose-bg:#3a1d22; --amber-bg:#352a12; }
+html.dark body { background:var(--bg); color:var(--text); }
+html.dark .input, html.dark .select, html.dark .quick-admin, html.dark thead th, html.dark tbody tr:hover, html.dark .search-kbd, html.dark .cat-tab, html.dark .product-card, html.dark .pc-stock, html.dark .cart-head, html.dark .cart-item, html.dark .qty-ctrl, html.dark .cart-foot, html.dark .rpt-card, html.dark #modal-box, html.dark .modal-head, html.dark #modal-footer, html.dark #modal-box, html.dark .modal-head, html.dark .mcart-box, html.dark .mcart-head, html.dark .mcart-item, html.dark #print-area { background:var(--surface); color:var(--text); border-color:var(--border); }
+html.dark .form-label, html.dark .cat-tab, html.dark .pc-stock, html.dark .sum-row, html.dark .mcart-head { color:var(--text); }
+html.dark .input, html.dark .select, html.dark [style*="background:#f8fafc"], html.dark [style*="background: #f8fafc"] { background:#111c27 !important; color:var(--text); border-color:var(--border-dark); }
+html.dark [style*="color:#64748b"], html.dark [style*="color:#475569"], html.dark [style*="color:#334155"] { color:var(--text-muted) !important; }
+html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
+}
+</style>
+<script>try { if ((localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : '')) === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}</script>
 </head>
 <body>
 
@@ -2382,6 +2403,19 @@ reg.onsubmit = async e => {
   finally { btn.disabled = false; }
 };
 setInterval(() => { if (store && !busy) load().catch(() => {}); }, 30000);
+})();
+</script>
+<script>
+(() => {
+  const b = document.createElement('button'), root = document.documentElement;
+  b.id = 'theme-btn'; b.type = 'button';
+  const label = () => { b.textContent = root.classList.contains('dark') ? 'Mode terang' : 'Mode gelap'; };
+  b.onclick = () => { const d = root.classList.toggle('dark'); try { localStorage.setItem('tema', d ? 'dark' : 'light'); } catch (e) {} label(); };
+  const head = document.querySelector('.header-right'), app = document.getElementById('app-shell');
+  // Di layar masuk tombol melayang, di dalam aplikasi tombol ada di header
+  const place = () => { const inApp = app.offsetParent !== null || app.getClientRects().length > 0; const to = inApp ? head : document.body; if (b.parentNode !== to) to.prepend(b); b.classList.toggle('floating', !inApp); };
+  label(); place();
+  new MutationObserver(place).observe(app, { attributes: true });
 })();
 </script>
 </body>
