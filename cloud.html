@@ -2347,6 +2347,19 @@ confirmDeleteDebt = saveReturn = addCash = savePromo = delPromo = saveBuyReturn 
 
 $('login-username').placeholder = 'Email';
 $('login-password').placeholder = 'Password Supabase';
+const form = $('login-username').form, back = location.origin + location.pathname;
+const button = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-slate btn-block'; b.textContent = label; b.onclick = fn; form.appendChild(b); };
+button('Daftar akun baru', async () => {
+  const email = $('login-username').value.trim(), password = $('login-password').value;
+  if (!email || password.length < 8) return toast('Isi email dan password minimal 8 karakter, lalu tekan Daftar', 'warn');
+  try {
+    const data = await run(sb.auth.signUp({ email, password, options: { emailRedirectTo: back } }));
+    if (data.session) await enter(); else toast('Cek email Anda untuk konfirmasi, lalu login');
+  } catch (e) { fail(e); }
+});
+button('Masuk dengan Google', () => run(sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back } })).catch(fail));
+// Lanjutkan sesi (setelah kembali dari Google, tautan email, atau muat ulang)
+sb.auth.getSession().then(({ data }) => { if (data.session && !store) return enter(); }).catch(fail);
 setInterval(() => { if (store && !busy) load().catch(() => {}); }, 30000);
 })();
 </script>
