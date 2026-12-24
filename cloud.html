@@ -2235,9 +2235,9 @@ const empty = () => { const d = defaultDB(); for (const k in d) if (Array.isArra
 DB = empty();
 
 async function load() {
-  const [s, cat, pr, cu, su, sa, de, cf, mem] = await Promise.all([
+  const [s, cat, pr, cu, su, sa, de, cf, mem, bu, sh] = await Promise.all([
     run(sb.from('stores').select('*').eq('id', store).single()), all('categories'), all('products'), all('customers'), all('suppliers'),
-    all('sales', '*, sale_items(*)'), all('debts', '*, debt_payments(*)'), all('cashflows'), all('members')]);
+    all('sales', '*, sale_items(*)'), all('debts', '*, debt_payments(*)'), all('cashflows'), all('members'), all('purchases'), all('stock_history')]);
   const d = empty(), who = id => safe(mem.find(m => m.user_id === id)?.name || 'kasir');
   Object.assign(d, { storeName: safe(s.name), storeAddress: safe(s.address), storePhone: safe(s.phone) });
   d.categories = cat.map(c => ({ id: c.id, name: safe(c.name) }));
@@ -2246,6 +2246,12 @@ async function load() {
   d.suppliers = su.map(x => ({ id: x.id, name: safe(x.name), contact: safe(x.contact), phone: safe(x.phone), note: safe(x.note) }));
   d.sales = sa.sort((a, b) => a.created_at.localeCompare(b.created_at)).map(x => ({ id: x.id, date: day(x.created_at), time: hm(x.created_at), operator: who(x.cashier_id), customerName: d.customers.find(c => c.id === x.customer_id)?.name || 'Pelanggan Umum', subtotal: +x.subtotal, discountTotal: +x.discount, total: +x.total, hpp: +x.hpp, method: x.method, paid: +x.paid, change: +x.change, items: x.sale_items.map(i => ({ productId: i.product_id, name: safe(i.name), qty: i.qty, price: +i.price, buyPrice: +i.buy_price })) }));
   d.receivables = de.filter(x => x.kind === 'piutang').map(x => { const paid = x.debt_payments.reduce((n, p) => n + +p.amount, 0); return { id: x.id, date: day(x.created_at), dueDate: x.due_date, refId: x.ref_id, customerName: safe(x.party_name), total: +x.total, paid, status: calcDebtStatus(+x.total, paid), note: safe(x.note), payments: x.debt_payments.map(p => ({ date: day(p.created_at), amount: +p.amount, method: safe(p.method), note: '' })) }; });
+  const pname = id => d.products.find(p => p.id === id)?.name || '-';
+  d.purchases = bu.map(x => ({ id: x.id, date: day(x.created_at), supplierName: safe(x.supplier_name), itemName: pname(x.product_id), qty: x.qty, price: +x.price, total: x.qty * x.price, method: x.method }));
+  d.stockHistory = sh.sort((a, b) => b.id - a.id).map(x => ({ id: x.id, date: day(x.created_at), productName: pname(x.product_id), type: x.qty > 0 ? 'in' : 'out', qty: Math.abs(x.qty), note: safe(x.note) }));
+  d.debts = de.filter(x => x.kind === 'hutang').map(x => { const paid = x.debt_payments.reduce((n, p) => n + +p.amount, 0); return { id: x.id, date: day(x.created_at), dueDate: x.due_date, refId: x.ref_id, supplierName: safe(x.party_name), total: +x.total, paid, status: calcDebtStatus(+x.total, paid), note: safe(x.note), payments: x.debt_payments.map(p => ({ date: day(p.created_at), amount: +p.amount, method: safe(p.method), note: '' })) }; });
+  d.voidedSales = d.sales.filter(s => sa.find(x => x.id === s.id).voided).map(s => ({ ...s, voided: true }));
+  d.sales = d.sales.filter(s => !d.voidedSales.some(v => v.id === s.id));
   d.cashflows = cf.sort((a, b) => b.created_at.localeCompare(a.created_at)).map(x => ({ id: x.id, date: day(x.created_at), type: x.type, category: safe(x.category), note: safe(x.note), amount: +x.amount, operator: '-' }));
   d.cashbox.balance = d.cashflows.reduce((n, x) => n + (x.type === 'in' ? x.amount : -x.amount), 0);
   DB = d;
@@ -2314,8 +2320,30 @@ finishCheckout = async () => {
   } catch (e) { fail(e); } finally { busy = false; }
 };
 
+let buyKey = null;
+const act = async (q, msg) => {
+  if (busy) return; busy = true;
+  try { await run(q); await load(); closeModal(); playBeep('ok'); toast(msg); navigateTo(currentRoute); } catch (e) { fail(e); } finally { busy = false; }
+};
+saveBuy = e => {
+  e.preventDefault();
+  const args = { p_store: store, p_product: val('b-prod'), p_qty: (parseInt(val('b-qty'), 10) || 0) * (Number(val('b-unit')) || 1), p_method: val('b-met'), p_supplier: val('b-sup') };
+  const key = JSON.stringify(args);
+  if (buyKey?.key !== key) buyKey = { key, id: crypto.randomUUID() };
+  act({ then: (ok, no) => sb.rpc('create_purchase', { p_id: buyKey.id, ...args }).then(r => { if (!r.error) buyKey = null; return r; }).then(ok, no) }, 'Pembelian tersimpan');
+};
+saveOpname = () => { const real = parseInt(val('so-qty'), 10); if (!(real >= 0)) return; act(sb.rpc('stock_opname', { p_store: store, p_product: val('so-prod'), p_real: real, p_note: val('so-note') }), 'Stok disesuaikan'); };
+submitDebtPayment = (e, kind, id) => { e.preventDefault(); act(sb.rpc('pay_debt', { p_store: store, p_debt: id, p_amount: num('pd-amt'), p_method: $('pd-met').value }), 'Pembayaran disimpan (tanggal hari ini)'); };
+doVoid = id => act(sb.rpc('void_sale', { p_store: store, p_sale: id }), 'Transaksi dibatalkan');
+saveCashflow = (e, id) => {
+  e.preventDefault();
+  if (id) return toast('Ubah arus kas belum didukung', 'warn');
+  act(sb.from('cashflows').insert({ store_id: store, created_at: new Date($('cf-date').value + 'T12:00:00').toISOString(), type: $('cf-type').value, category: text('cf-cat'), amount: num('cf-amt'), note: text('cf-note') }), 'Arus kas disimpan');
+};
+saveStore = () => act(sb.from('stores').update({ name: val('st-name'), address: val('st-addr'), phone: val('st-phone') }).eq('id', store).select().single(), 'Data toko disimpan');
+
 const notYet = e => { e?.preventDefault?.(); toast('Fitur ini belum tersambung ke database', 'warn'); };
-submitDebtPayment = confirmDeleteDebt = saveReturn = doVoid = addCash = savePromo = delPromo = saveBuyReturn = saveOpname = saveClosing = saveStore = savePassword = restoreData = saveBuy = saveCashflow = delCashflow = saveOp = delOp = notYet;
+confirmDeleteDebt = saveReturn = addCash = savePromo = delPromo = saveBuyReturn = saveClosing = savePassword = restoreData = delCashflow = saveOp = delOp = notYet;
 
 $('login-username').placeholder = 'Email';
 $('login-password').placeholder = 'Password Supabase';
