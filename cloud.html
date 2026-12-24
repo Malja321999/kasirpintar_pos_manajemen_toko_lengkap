@@ -2360,6 +2360,11 @@ button('Daftar akun baru', async () => {
 button('Masuk dengan Google', () => run(sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back } })).catch(fail));
 // Lanjutkan sesi (setelah kembali dari Google, tautan email, atau muat ulang)
 sb.auth.getSession().then(({ data }) => { if (data.session && !store) return enter(); }).catch(fail);
+// Ikon mata buka/tutup untuk password
+const eye = open => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${open ? '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' : '<path d="M2 9c2.5 4 6 6 10 6s7.500-2 10-6M5 12.500 3.500 15M12 15v3M19 12.500l1.500 2.500"/>'}</svg>`;
+const setEye = (btn, show) => { btn.innerHTML = eye(show); btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Lihat password'); };
+togglePwd = (id, btn) => { const i = $(id), show = i.type === 'password'; i.type = show ? 'text' : 'password'; setEye(btn, show); };
+setEye(document.querySelector('#login-screen .pwd-toggle'), false);
 setInterval(() => { if (store && !busy) load().catch(() => {}); }, 30000);
 })();
 </script>
