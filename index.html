@@ -624,6 +624,7 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
                     <div style="min-width:0;">
                         <div class="user-name" id="user-name">Admin</div>
                         <div class="user-role" id="user-role">admin</div>
+                        <div id="user-email" style="font-size:10px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
                     </div>
                 </div>
                 <button class="logout-btn" onclick="logout()" title="Keluar">
@@ -1149,7 +1150,17 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
             document.getElementById('app-shell').classList.remove('hidden');
             document.getElementById('user-name').textContent = user.name;
             document.getElementById('user-role').textContent = user.role;
-            document.getElementById('user-avatar').textContent = user.name.charAt(0).toUpperCase();
+            const avatar = document.getElementById('user-avatar'), initial = user.name.charAt(0).toUpperCase();
+            avatar.textContent = initial;
+            if (user.photo) {
+                const img = new Image();
+                img.alt = ''; img.referrerPolicy = 'no-referrer';
+                img.style.cssText = 'width:100%;height:100%;border-radius:50%;object-fit:cover;';
+                img.onerror = () => { avatar.textContent = initial; };
+                img.src = user.photo; avatar.replaceChildren(img);
+            }
+            const mail = document.getElementById('user-email');
+            mail.textContent = mail.title = user.email || '';
             updateCartBadge();
             renderSidebar();
             navigateTo(hasPerm('report') ? 'dashboard' : (hasPerm('pos') ? 'pos' : 'product'));
@@ -2498,6 +2509,15 @@ async function load() {
   d.archived = d.products.filter(p => p.archived);
   d.products = d.products.filter(p => !p.archived);
   DB = d;
+  // Nama/peran sendiri diubah: perbarui sidebar tanpa perlu login ulang
+  const me = d.operators.find(o => o.id === currentUser?.id);
+  if (me && (me.name !== currentUser.name || me.role !== currentUser.role)) {
+    Object.assign(currentUser, { name: me.name, username: me.name, role: me.role, permissions: defaultPermissions(me.role) });
+    $('user-name').textContent = me.name;
+    $('user-role').textContent = me.role;
+    if (!$('user-avatar').querySelector('img')) $('user-avatar').textContent = me.name.charAt(0).toUpperCase();
+    renderSidebar();
+  }
   offline = false;
   saveCache();
   applyQueue();
@@ -2530,7 +2550,7 @@ async function enter() {
   if (m.role === 'nonaktif') { toast('Akun Anda dinonaktifkan. Hubungi admin.', 'err'); return sb.auth.signOut({ scope: 'local' }); }
   store = m.store_id;
   await load();
-  who0 = { user: { id: user.id, name: safe(m.name), username: safe(m.name), role: m.role, status: 'Aktif', permissions: defaultPermissions(m.role) } };
+  who0 = { user: { email: user.email || '', photo: user.user_metadata?.avatar_url || user.user_metadata?.picture || '', id: user.id, name: safe(m.name), username: safe(m.name), role: m.role, status: 'Aktif', permissions: defaultPermissions(m.role) } };
   saveCache();
   loginAs(who0.user);
   syncNow();
