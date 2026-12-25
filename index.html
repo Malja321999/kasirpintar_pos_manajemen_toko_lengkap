@@ -9,6 +9,7 @@
     <link rel="apple-touch-icon" href="icon-192.png">
     <!-- Chart.js & Lucide Icons CDN (layout & icons DO NOT depend on these) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js" crossorigin="anonymous"></script>
         <style>
         /* ============================================================
            STANDALONE, ZERO-DEPENDENCY CSS DESIGN SYSTEM
@@ -89,7 +90,7 @@
         }
         .input:focus, .select:focus {
             border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+            box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.25);
         }
         .pwd-wrap { position: relative; }
         .pwd-wrap .input { padding-right: 40px; }
@@ -208,7 +209,7 @@
             color: #fff; transition: background 0.15s;
         }
         .cart-icon-btn:hover { background: rgba(255,255,255,0.14); }
-        #cart-badge {
+        #cart-badge, #notif-badge {
             position: absolute; top: 2px; right: 2px;
             min-width: 19px; height: 19px; padding: 0 4px;
             border-radius: 999px; background: var(--rose); color: #fff;
@@ -242,9 +243,9 @@
         .btn-rose:hover { background: var(--rose-hover); }
         .btn-slate { background: #e2e8f0; color: #334155; }
         .btn-slate:hover { background: #cbd5e1; }
-        .btn-amber-soft { background: var(--amber-bg); color: var(--amber); padding: 5px 10px; font-size: 11.5px; }
-        .btn-rose-soft { background: var(--rose-bg); color: var(--rose); padding: 5px 10px; font-size: 11.5px; }
-        .btn-indigo-soft { background: #eef2ff; color: var(--primary); padding: 5px 10px; font-size: 11.5px; }
+        .btn-amber-soft { background: var(--amber-bg); color: #b45309; padding: 5px 10px; font-size: 11.5px; }
+        .btn-rose-soft { background: var(--rose-bg); color: #b91c1c; padding: 5px 10px; font-size: 11.5px; }
+        .btn-indigo-soft { background: #eef2ff; color: #4338ca; padding: 5px 10px; font-size: 11.5px; }
         .btn-sky-soft { background: #e0f2fe; color: #0369a1; padding: 5px 10px; font-size: 11.5px; }
         .btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
         .btn-block { width: 100%; }
@@ -534,6 +535,12 @@
             #print-area, #print-area * { visibility: visible; }
             #print-area { position: fixed; inset: 0; padding: 12px; background: #fff; }
             #print-area .receipt { max-width: 80mm; margin: 0 auto; }
+            /* Label bisa lebih dari satu halaman */
+            html:has(#print-area.labels), html:has(#print-area.labels) body { height: auto; overflow: visible; background: #fff; }
+            html:has(#print-area.labels) body > :not(#print-area) { display: none !important; }
+            #print-area.labels { position: static; display: flex !important; flex-wrap: wrap; gap: 3mm; color: #000; }
+            #print-area .label { width: 45mm; text-align: center; font-size: 10px; border: 1px dashed #999; padding: 2mm; break-inside: avoid; }
+            #print-area .label svg { max-width: 100%; }
         }
     </style>
 <style>
@@ -545,7 +552,7 @@
 .btn-slate { background:transparent; color:var(--text); border:1px solid var(--border-dark); }
 .btn-slate:hover { background:var(--border); }
 .btn:focus-visible, #theme-btn:focus-visible { outline:3px solid #f59e0b; outline-offset:2px; }
-#theme-btn { min-height:36px; padding:0 12px; border-radius:999px; border:1px solid rgba(255,255,255,.4); background:#1e293b; color:#fff; font-size:12px; font-weight:600; }
+#sound-btn, #theme-btn { display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; padding:0; border-radius:999px; border:1px solid rgba(255,255,255,.4); background:#1e293b; color:#fff; }
 #theme-btn.floating { position:fixed; top:12px; right:12px; z-index:9999; }
 html.dark { color-scheme:dark; --navy:#111c27; --navy-dark:#0b131b; --navy-light:#1b2a38; --bg:#0f1820; --surface:#18242f; --border:#2a3a48; --border-dark:#415465; --text:#e6edf3; --text-muted:#9fb0bf; --emerald-bg:#0f2f26; --rose-bg:#3a1d22; --amber-bg:#352a12; }
 html.dark body { background:var(--bg); color:var(--text); }
@@ -553,7 +560,10 @@ html.dark .input, html.dark .select, html.dark .quick-admin, html.dark thead th,
 html.dark .form-label, html.dark .cat-tab, html.dark .pc-stock, html.dark .sum-row, html.dark .mcart-head { color:var(--text); }
 html.dark .input, html.dark .select, html.dark [style*="background:#f8fafc"], html.dark [style*="background: #f8fafc"] { background:#111c27 !important; color:var(--text); border-color:var(--border-dark); }
 html.dark [style*="color:#64748b"], html.dark [style*="color:#475569"], html.dark [style*="color:#334155"] { color:var(--text-muted) !important; }
-html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
+html.dark .btn-amber-soft { background:#3d2f0f; color:#fcd34d; }
+html.dark .btn-rose-soft { background:#45191f; color:#fca5a5; }
+html.dark .btn-indigo-soft { background:#262a55; color:#c7d2fe; }
+html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
 }
 </style>
 <script>try { if ((localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : '')) === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}</script>
@@ -630,6 +640,10 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
                     <div class="header-title" id="page-title">Dashboard</div>
                 </div>
                 <div class="header-right">
+                    <button class="cart-icon-btn" onclick="openNotifModal()" aria-label="Notifikasi" title="Notifikasi">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                        <span id="notif-badge" class="hidden">0</span>
+                    </button>
                     <button class="cart-icon-btn" onclick="onHeaderCartClick()" aria-label="Keranjang">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
                         <span id="cart-badge" class="hidden">0</span>
@@ -877,8 +891,25 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
                 <div class="receipt-hr"></div>
                 <div style="text-align:center;font-size:11px;">Terima kasih atas kunjungan Anda!</div>
             </div>`;
-            const footer = `<button class="btn btn-slate" onclick="closeModal()">Tutup</button><a class="btn btn-emerald" href="${waLink(s)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn btn-primary" style="flex:1;" onclick="printEl(document.getElementById('receipt-print').outerHTML)">Cetak Struk</button>`;
+            const footer = `<button class="btn btn-slate" onclick="closeModal()">Tutup</button><a class="btn btn-emerald" href="${waLink(s)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn btn-primary" style="flex:1;" onclick="printEl(document.getElementById('receipt-print').outerHTML)">Cetak Struk</button><button class="btn btn-slate btn-block" onclick="printBluetooth('${s.id}')">Printer Bluetooth (RawBT)</button>`;
             openModal(`Struk ${s.id}`, html, 380, footer);
+        }
+
+        // Struk teks 32 kolom (kertas 58 mm) untuk aplikasi RawBT di Android
+        function receiptText(s) {
+            const W = 32, line = '-'.repeat(W);
+            const row = (a, b) => { a = String(a); b = String(b); return a.length + b.length < W ? a + ' '.repeat(W - a.length - b.length) + b : a + '\n' + b.padStart(W); };
+            const mid = t => ' '.repeat(Math.max(0, Math.floor((W - t.length) / 2))) + t;
+            return [mid(DB.storeName), mid(DB.storeAddress), mid(DB.storePhone), line, `Nota: ${s.id.slice(0, 8)}`, `${fmtDate(s.date)} ${s.time}`, row('Kasir', s.operator), row('Pelanggan', s.customerName), line,
+                ...s.items.flatMap(i => [i.name, row(`${i.qty} x ${fmtNum(i.price)}`, fmtNum(i.qty * i.price))]), line,
+                row('Subtotal', fmtNum(s.subtotal)), ...(s.discountTotal ? [row('Diskon', '-' + fmtNum(s.discountTotal))] : []),
+                row('TOTAL', fmtNum(s.total)), row(`Bayar (${s.method})`, fmtNum(s.paid)), row('Kembali', fmtNum(s.change)),
+                ...(s.voided ? [mid('** DIBATALKAN **')] : []), line, mid('Terima kasih!'), '', '', ''].join('\n');
+        }
+        function printBluetooth(id) {
+            const s = DB.sales.concat(DB.voidedSales).find(x => x.id === id); if (!s) return;
+            const bytes = new TextEncoder().encode(receiptText(s));
+            location.href = 'rawbt:base64,' + btoa(String.fromCharCode(...bytes));
         }
 
         // Transient State
@@ -921,7 +952,12 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
         let recSearch = '', recStatusFilter = 'all';
         let debtSearch = '', debtStatusFilter = 'all';
         const MONTHS = ['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOPEMBER','DESEMBER'];
-        let rptDay = '2026-12-24', rptMonth = 12, rptMonthYear = 2026, rptYear = 2026;
+        let rptDay = todayISO(), rptMonth = new Date().getMonth() + 1, rptMonthYear = new Date().getFullYear(), rptYear = new Date().getFullYear();
+        function reportYears() {
+            const now = new Date().getFullYear();
+            const first = Math.min(now, ...DB.sales.concat(DB.cashflows, DB.purchases).map(x => Number(x.date.slice(0, 4))));
+            return Array.from({ length: now - first + 1 }, (_, i) => first + i);
+        }
 
         // Web Audio API Beep
         let audioCtx = null;
@@ -932,11 +968,15 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
                 const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
                 osc.connect(gain); gain.connect(audioCtx.destination);
                 const now = audioCtx.currentTime;
-                if (type === 'ok') {
-                    osc.type = 'sine'; osc.frequency.setValueAtTime(880, now);
-                    osc.frequency.exponentialRampToValueAtTime(1180, now + 0.08);
-                    gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-                    osc.start(now); osc.stop(now + 0.12);
+                if (type === 'tap') {
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(620, now);
+                    gain.gain.setValueAtTime(0.07, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    osc.start(now); osc.stop(now + 0.05);
+                } else if (type === 'ok') {
+                    // Dua nada naik, cukup panjang untuk terdengar di speaker maupun Bluetooth
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(880, now); osc.frequency.setValueAtTime(1320, now + 0.14);
+                    gain.gain.setValueAtTime(0.2, now); gain.gain.setValueAtTime(0.2, now + 0.28); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                    osc.start(now); osc.stop(now + 0.4);
                 } else {
                     osc.type = 'sawtooth'; osc.frequency.setValueAtTime(220, now);
                     osc.frequency.linearRampToValueAtTime(160, now + 0.18);
@@ -988,9 +1028,9 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
             inp.type = show ? 'text' : 'password';
             if (btn) btn.textContent = show ? 'Tutup' : 'Lihat';
         }
-        function printEl(html) {
+        function printEl(html, kind = '') {
             const pa = document.getElementById('print-area');
-            pa.innerHTML = html; pa.classList.remove('hidden');
+            pa.innerHTML = html; pa.classList.toggle('labels', kind === 'labels'); pa.classList.remove('hidden');
             window.print(); setTimeout(() => pa.classList.add('hidden'), 400);
         }
 
@@ -1127,7 +1167,39 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
             document.getElementById('sidebar').classList.toggle('open', show);
             document.getElementById('sidebar-backdrop').classList.toggle('hidden', !show);
         }
+        // --- Notifikasi: stok menipis & jatuh tempo ---
+        const NOTIF_DAYS = 7; // ingatkan sejak H-7
+        function dueSoon(list) {
+            const today = new Date(todayISO() + 'T00:00:00');
+            return list.filter(d => d.total > d.paid && d.dueDate)
+                .map(d => ({ ...d, left: Math.round((new Date(d.dueDate + 'T00:00:00') - today) / 86400000) }))
+                .filter(d => d.left <= NOTIF_DAYS).sort((a, b) => a.left - b.left);
+        }
+        function getNotifs() {
+            const stock = hasPerm('product') || hasPerm('pos') ? DB.products.filter(p => p.stock <= p.minStock).sort((a, b) => a.stock - b.stock) : [];
+            const money = hasPerm('cashflow');
+            return { stock, debts: money ? dueSoon(DB.debts) : [], recs: money ? dueSoon(DB.receivables) : [] };
+        }
+        function updateNotifBadge() {
+            const b = document.getElementById('notif-badge'); if (!b) return;
+            const n = Object.values(getNotifs()).reduce((s, l) => s + l.length, 0);
+            b.textContent = n > 99 ? '99+' : n;
+            b.classList.toggle('hidden', !n);
+        }
+        function openNotifModal() {
+            const { stock, debts, recs } = getNotifs();
+            const row = (route, perm, title, sub, badge, color) => `<div class="rpt-row" style="gap:10px;${hasPerm(perm) ? 'cursor:pointer;' : ''}" ${hasPerm(perm) ? `onclick="closeModal(); navigateTo('${route}')"` : ''}><div style="min-width:0;"><strong>${title}</strong><div style="font-size:11px;color:#64748b;">${sub}</div></div><span class="badge ${color}" style="flex-shrink:0;">${badge}</span></div>`;
+            const section = (label, rows) => rows.length ? `<div style="margin-bottom:14px;"><div class="form-label" style="margin-bottom:4px;">${label} (${rows.length})</div>${rows.join('')}</div>` : '';
+            const due = (route, key) => d => row(route, 'cashflow', escH(d[key]), `Sisa ${fmtRp(d.total - d.paid)} • ${fmtDate(d.dueDate)}`,
+                d.left < 0 ? `Telat ${-d.left} hari` : d.left === 0 ? 'Hari ini' : `${d.left} hari lagi`, d.left <= 0 ? 'badge-red' : 'badge-amber');
+            const html = section('Stok mau habis', stock.map(p => row('product', 'product', escH(p.name), `Stok minimum ${p.minStock}`, p.stock <= 0 ? 'Habis' : `Sisa ${p.stock}`, p.stock <= 0 ? 'badge-red' : 'badge-amber')))
+                + section('Hutang ke pemasok', debts.map(due('hutang', 'supplierName')))
+                + section('Piutang pelanggan', recs.map(due('piutang', 'customerName')));
+            openModal('Notifikasi', html || '<div style="text-align:center;padding:24px;color:#94a3b8;">Tidak ada notifikasi.</div>', 420);
+        }
+
         function updateCartBadge() {
+            updateNotifBadge();
             const b = document.getElementById('cart-badge'); if (!b) return;
             const qty = cart.reduce((s, i) => s + i.qty, 0);
             if (qty > 0) { b.textContent = qty > 99 ? '99+' : qty; b.classList.remove('hidden'); }
@@ -1400,6 +1472,8 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
         function clearCart() { cart = []; posDiscVal = 0; refreshCart(); renderPOS(document.getElementById('content-area')); }
         function scanEnter(val) {
             const q = val.trim().toLowerCase(); if (!q) return;
+            const old = !DB.products.some(p => p.barcode.toLowerCase() === q) && (DB.archived || []).find(p => p.barcode.toLowerCase() === q);
+            if (old) { playBeep('err'); toast(`${old.name} sudah diarsipkan, tidak bisa dijual`, 'err'); return; }
             const m = DB.products.find(p => p.barcode.toLowerCase() === q) || DB.products.find(p => p.name.toLowerCase().includes(q));
             if (m) { addCart(m.id); posSearch = ''; document.getElementById('pos-search').value = ''; updatePOSGrid(); }
             else { playBeep('err'); toast('Produk tidak ditemukan!', 'err'); }
@@ -1664,12 +1738,12 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
         function expMonth() { const ym = `${rptMonthYear}-${String(rptMonth).padStart(2, '0')}`; exportCSV(`laporan-bulanan-${ym}.csv`, reportRows('BULAN', ym)); }
         function expYear() { exportCSV(`laporan-tahunan-${rptYear}.csv`, reportRows('TAHUN', String(rptYear))); }
         function expBal() {
-            const kas = DB.cashbox.balance, stok = DB.products.reduce((s, p) => s + p.buyPrice * p.stock, 0);
+            const kas = DB.cashbox.balance, stok = DB.products.concat(DB.archived || []).reduce((s, p) => s + p.buyPrice * p.stock, 0);
             const piu = DB.receivables.reduce((s, r) => s + r.total - r.paid, 0), hut = DB.debts.reduce((s, d) => s + d.total - d.paid, 0);
             exportCSV('laporan-saldo.csv', [['KAS', kas], ['NILAI STOK', stok], ['PIUTANG', piu], ['HUTANG', hut], ['TOTAL SALDO', kas + stok + piu - hut], [],
                 ['PIUTANG'], ...DB.receivables.filter(r => r.total > r.paid).map(r => [r.customerName, r.total - r.paid]), [],
                 ['HUTANG'], ...DB.debts.filter(d => d.total > d.paid).map(d => [d.supplierName, d.total - d.paid]), [],
-                ['STOK'], ['Barang', 'Stok', 'Harga Beli', 'Nilai'], ...DB.products.map(p => [p.name, p.stock, p.buyPrice, p.stock * p.buyPrice])]);
+                ['STOK'], ['Barang', 'Stok', 'Harga Beli', 'Nilai'], ...DB.products.concat(DB.archived || []).map(p => [p.name, p.stock, p.buyPrice, p.stock * p.buyPrice])]);
         }
 
         // --- Hutang & piutang ---
@@ -1693,9 +1767,9 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
 
         // --- Konfirmasi hapus ---
         let pendingAction = null;
-        function askConfirm(message, action, button = 'Ya, Hapus') {
+        function askConfirm(message, action, button = 'Ya, Hapus', color = 'btn-rose') {
             pendingAction = action;
-            openModal('Konfirmasi', `<p style="margin-bottom:14px;">${message}</p><div class="grid-2"><button class="btn btn-slate" onclick="closeModal()">Batal</button><button class="btn btn-rose" onclick="runPending()">${button}</button></div>`, 360);
+            openModal('Konfirmasi', `<p style="margin-bottom:14px;">${message}</p><div class="grid-2"><button class="btn btn-slate" onclick="closeModal()">Batal</button><button class="btn ${color}" onclick="runPending()">${button}</button></div>`, 360);
         }
         function runPending() { const f = pendingAction; pendingAction = null; closeModal(); if (f) f(); }
         function guardDeletes() {
@@ -1829,7 +1903,7 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
             const admin = currentUser?.role === 'admin';
             el.innerHTML = `<div class="page-scroll">
                 ${admin ? `<div class="card card-pad" style="flex-shrink:0;"><strong>Data Toko (tampil di struk)</strong>${formWrap('saveStore()', field('Nama Toko', `<input id="st-name" class="input" required value="${escH(DB.storeName)}">`) + field('Alamat', `<input id="st-addr" class="input" value="${escH(DB.storeAddress)}">`) + field('Telepon', `<input id="st-phone" class="input" value="${escH(DB.storePhone)}">`), 'Simpan Data Toko')}</div>` : ''}
-                <div class="card card-pad" style="flex-shrink:0;"><strong>Ganti Password Saya</strong>${formWrap('savePassword()', field('Password Lama', '<input id="pw-old" type="password" class="input" required>') + field('Password Baru (minimal 6 karakter)', '<input id="pw-new" type="password" class="input" required minlength="6">'), 'Ganti Password')}</div>
+                <div class="card card-pad" style="flex-shrink:0;"><strong>Ganti Password Saya</strong>${formWrap('savePassword()', field('Password Lama', '<input id="pw-old" type="password" class="input" required>') + field('Password Baru (minimal 8 karakter)', '<input id="pw-new" type="password" class="input" required minlength="8">'), 'Ganti Password')}</div>
                 ${admin ? `<div class="card card-pad" style="flex-shrink:0;display:flex;flex-direction:column;gap:10px;"><strong>Cadangan Data</strong><div style="font-size:12px;color:#64748b;">File cadangan berisi semua data termasuk password operator, jadi simpan di tempat aman.</div><button class="btn btn-primary" onclick="backupData()">Simpan Cadangan</button>${field('Pulihkan dari file cadangan', '<input type="file" accept=".json,application/json" class="input" onchange="restoreData(this)">')}</div>` : ''}
             </div>`;
         }
@@ -1883,9 +1957,12 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
             recalcPay();
         }
 
+        function goAddSupplier() { closeModal(); navigateTo('supplier'); openSupModal(); }
+
         function openBuyModal() {
             openModal('Catat Pembelian', `<form onsubmit="saveBuy(event)" style="display:flex;flex-direction:column;gap:10px;">
-                ${field('Pemasok', `<select id="b-sup" class="select">${DB.suppliers.map(s => `<option value="${escH(s.name)}">${escH(s.name)}</option>`).join('')}</select>`)}
+                ${field('Pemasok', `<select id="b-sup" class="select" required>${DB.suppliers.map(s => `<option value="${escH(s.name)}">${escH(s.name)}</option>`).join('')}</select>`)}
+                ${hasPerm('contact') ? `<button type="button" class="btn btn-slate btn-sm" onclick="goAddSupplier()">+ Tambah Pemasok</button>` : ''}
                 ${field('Produk', `<select id="b-prod" class="select" onchange="fillBuyUnits()">${DB.products.map(p => `<option value="${p.id}">${escH(p.name)}</option>`).join('')}</select>`)}
                 <div class="grid-2">${field('Jumlah', '<input id="b-qty" type="number" min="1" step="1" value="10" class="input" required oninput="previewBuy()">')}${field('Satuan', '<select id="b-unit" class="select" onchange="previewBuy()"></select>')}</div>
                 <div id="b-info" style="font-size:12px;font-weight:700;color:#475569;"></div>
@@ -1934,7 +2011,8 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
                     if (found.length) {
                         const code = found[0].rawValue, p = DB.products.find(x => x.barcode === code);
                         closeModal();
-                        if (p) { addCart(p.id); toast(`${p.name} masuk keranjang`); } else toast(`Barcode ${code} belum terdaftar`, 'warn');
+                        const old = !p && (DB.archived || []).find(x => x.barcode === code);
+                        if (p) { addCart(p.id); toast(`${p.name} masuk keranjang`); } else if (old) toast(`${old.name} sudah diarsipkan, tidak bisa dijual`, 'err'); else toast(`Barcode ${code} belum terdaftar`, 'warn');
                         return;
                     }
                     setTimeout(loop, 250);
@@ -2048,7 +2126,7 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
             el.innerHTML = `<div class="page-scroll"><div class="rpt-card">${rptBar('Laporan Bulanan', 'expMonth', 'prtRpt')}<div id="rpt-print">
                 <div class="rpt-kpi-2" style="background:#f8fafc;padding:8px;gap:8px;display:flex;justify-content:center;">
                     <select class="select" style="width:150px;" onchange="rptMonth=Number(this.value); renderReportMonth(document.getElementById('content-area'))">${MONTHS.map((m,i)=>`<option value="${i+1}" ${rptMonth===i+1?'selected':''}>${m}</option>`).join('')}</select>
-                    <select class="select" style="width:100px;" onchange="rptMonthYear=Number(this.value); renderReportMonth(document.getElementById('content-area'))">${[2025,2026,2027].map(y=>`<option value="${y}" ${rptMonthYear===y?'selected':''}>${y}</option>`).join('')}</select>
+                    <select class="select" style="width:100px;" onchange="rptMonthYear=Number(this.value); renderReportMonth(document.getElementById('content-area'))">${reportYears().map(y=>`<option value="${y}" ${rptMonthYear===y?'selected':''}>${y}</option>`).join('')}</select>
                 </div>
                 <div class="rpt-kpi-2"><div class="rpt-kpi-cell"><div class="rpt-sub-head">LABA</div><div class="rpt-kpi-val">${fmtNum(laba)}</div></div><div class="rpt-kpi-cell"><div class="rpt-sub-head">OMSET</div><div class="rpt-kpi-val">${fmtNum(omzet)}</div></div></div>
                 <div class="rpt-kpi-2"><div class="rpt-kpi-cell"><div class="rpt-sub-head">PEMASUKAN</div><div class="rpt-kpi-val" style="color:var(--emerald);">${fmtNum(pIn)}</div></div><div class="rpt-kpi-cell"><div class="rpt-sub-head">PENGELUARAN</div><div class="rpt-kpi-val" style="color:var(--rose);">${fmtNum(pOut)}</div></div></div>
@@ -2072,7 +2150,7 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
             sl.forEach(s => { cus[s.customerName] = (cus[s.customerName] || 0) + s.total; s.items.forEach(i => { if (!prod[i.name]) prod[i.name] = { q: 0, v: 0 }; prod[i.name].q += i.qty - (i.returned || 0); prod[i.name].v += (i.qty - (i.returned || 0)) * i.price; }); });
             buy.forEach(b => { sup[b.supplierName] = (sup[b.supplierName] || 0) + b.total; });
             el.innerHTML = `<div class="page-scroll"><div class="rpt-card">${rptBar('Laporan Tahunan', 'expYear', 'prtRpt')}<div id="rpt-print">
-                <div style="padding:8px;text-align:center;background:#f8fafc;"><select class="select" style="width:120px;display:inline-block;" onchange="rptYear=Number(this.value); renderReportYear(document.getElementById('content-area'))">${[2025,2026,2027].map(y=>`<option value="${y}" ${rptYear===y?'selected':''}>${y}</option>`).join('')}</select></div>
+                <div style="padding:8px;text-align:center;background:#f8fafc;"><select class="select" style="width:120px;display:inline-block;" onchange="rptYear=Number(this.value); renderReportYear(document.getElementById('content-area'))">${reportYears().map(y=>`<option value="${y}" ${rptYear===y?'selected':''}>${y}</option>`).join('')}</select></div>
                 <div class="rpt-kpi-2"><div class="rpt-kpi-cell"><div class="rpt-sub-head">LABA</div><div class="rpt-kpi-val">${fmtNum(laba)}</div></div><div class="rpt-kpi-cell"><div class="rpt-sub-head">OMSET</div><div class="rpt-kpi-val">${fmtNum(omzet)}</div></div></div>
                 ${netBlock(laba, ys)}
                 <div class="rpt-section-head">PERINGKAT CUSTOMER</div>
@@ -2086,7 +2164,7 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
 
         function renderReportBalance(el) {
             const kas = DB.cashbox.balance;
-            const stok = DB.products.reduce((s, p) => s + p.buyPrice * p.stock, 0);
+            const stok = DB.products.concat(DB.archived || []).reduce((s, p) => s + p.buyPrice * p.stock, 0);
             const piutang = DB.receivables.reduce((s, r) => s + (r.total - r.paid), 0);
             const hutang = DB.debts.reduce((s, d) => s + (d.total - d.paid), 0);
             const total = kas + piutang + stok - hutang;
@@ -2106,18 +2184,46 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
         // ============================================================
         function renderProducts(el) {
             el.innerHTML = `<div class="page-scroll"><div class="toolbar"><strong>Daftar Produk (${DB.products.length})</strong><button class="btn btn-primary" onclick="openProdModal()">+ Tambah Produk</button></div><div class="card"><div class="table-wrap"><table><thead><tr><th>Barcode</th><th>Nama</th><th class="text-right">Beli</th><th class="text-right">Jual</th><th class="text-center">Stok</th><th class="text-center">Aksi</th></tr></thead><tbody>
-                ${DB.products.map(p=>`<tr><td class="font-mono">${p.barcode}</td><td style="font-weight:600;">${p.name}</td><td class="text-right">${fmtRp(p.buyPrice)}</td><td class="text-right" style="font-weight:700;color:var(--primary);">${fmtRp(p.sellPrice)}</td><td class="text-center"><span class="badge ${p.stock<=p.minStock?'badge-red':'badge-green'}">${p.stock}</span></td><td class="text-center"><button class="btn btn-amber-soft btn-sm" onclick="openProdModal('${p.id}')">Edit</button> <button class="btn btn-rose-soft btn-sm" onclick="delProd('${p.id}')">Hapus</button></td></tr>`).join('')}
+                ${DB.products.map(p=>`<tr><td class="font-mono">${p.barcode}</td><td style="font-weight:600;">${p.name}</td><td class="text-right">${fmtRp(p.buyPrice)}</td><td class="text-right" style="font-weight:700;color:var(--primary);">${fmtRp(p.sellPrice)}</td><td class="text-center"><span class="badge ${p.stock<=p.minStock?'badge-red':'badge-green'}">${p.stock}</span></td><td class="text-center"><button class="btn btn-amber-soft btn-sm" onclick="openProdModal('${p.id}')">Edit</button> <button class="btn btn-indigo-soft btn-sm" onclick="openLabelModal('${p.id}')">Label</button> <button class="btn btn-sky-soft btn-sm" onclick="askArchive('${p.id}')">Arsipkan</button> <button class="btn btn-rose-soft btn-sm" onclick="delProd('${p.id}')">Hapus</button></td></tr>`).join('')}
             </tbody></table></div></div></div>`;
         }
+        // --- Cetak label barcode ---
+        function openLabelModal(id) {
+            const p = DB.products.find(x => x.id === id); if (!p) return;
+            if (!p.barcode) { toast('Produk ini belum punya barcode', 'warn'); return; }
+            openModal('Cetak Label Barcode', formWrap(`printLabels('${id}')`, `<div><strong>${escH(p.name)}</strong><div class="font-mono" style="font-size:12px;">${escH(p.barcode)}</div></div>` + field('Jumlah label', '<input id="lb-qty" type="number" min="1" max="100" value="12" class="input" required>'), 'Cetak Label'), 380);
+        }
+        function printLabels(id) {
+            const p = DB.products.find(x => x.id === id); if (!p) return;
+            if (typeof JsBarcode === 'undefined') { toast('Pembuat barcode belum termuat, cek internet', 'warn'); return; }
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            try { JsBarcode(svg, p.barcode, { format: 'CODE128', width: 1.6, height: 40, fontSize: 12, margin: 4 }); }
+            catch (e) { toast('Barcode tidak bisa dicetak', 'err'); return; }
+            const qty = Math.min(100, Math.max(1, parseInt(val('lb-qty'), 10) || 1));
+            const label = `<div class="label"><div>${escH(p.name)}</div>${svg.outerHTML}<strong>${fmtRp(p.sellPrice)}</strong></div>`;
+            closeModal(); printEl(label.repeat(qty), 'labels');
+        }
+
+        // Barcode otomatis: EAN-13 berawalan 2 (kode internal toko), tidak boleh kembar
+        function genBarcode() {
+            let code;
+            do {
+                const d = '2' + Array.from({ length: 11 }, () => Math.floor(Math.random() * 10)).join('');
+                const sum = [...d].reduce((n, x, i) => n + Number(x) * (i % 2 ? 3 : 1), 0);
+                code = d + ((10 - sum % 10) % 10);
+            } while (DB.products.concat(DB.archived || []).some(p => p.barcode === code));
+            return code;
+        }
+
         function openProdModal(id=null) {
-            const p = id ? DB.products.find(x=>x.id===id) : { barcode:'', name:'', categoryId:DB.categories[0]?.id||'', buyPrice:0, sellPrice:0, stock:10, minStock:5 };
+            const p = id ? DB.products.find(x=>x.id===id) : { barcode:genBarcode(), name:'', categoryId:DB.categories[0]?.id||'', buyPrice:0, sellPrice:0, stock:10, minStock:5 };
             openModal(id?'Edit Produk':'+ Tambah Produk', `<form onsubmit="saveProd(event,'${id||''}')" style="display:flex;flex-direction:column;gap:10px;">
-                <div class="grid-2"><input id="pr-bc" class="input" required value="${p.barcode}" placeholder="Barcode"><select id="pr-cat" class="select">${DB.categories.map(c=>`<option value="${c.id}" ${c.id===p.categoryId?'selected':''}>${c.name}</option>`).join('')}</select></div>
-                <input id="pr-nm" class="input" required value="${p.name}" placeholder="Nama Produk">
-                <div class="grid-2"><input id="pr-buy" type="number" class="input" required value="${p.buyPrice}" placeholder="Harga Beli"><input id="pr-sell" type="number" class="input" required value="${p.sellPrice}" placeholder="Harga Jual"></div>
+                <div class="grid-2">${field('Barcode', `<input id="pr-bc" class="input" required value="${p.barcode}" placeholder="Barcode">`)}${field('Kategori', `<select id="pr-cat" class="select"><option value="">Tanpa kategori</option>${DB.categories.map(c=>`<option value="${c.id}" ${c.id===p.categoryId?'selected':''}>${c.name}</option>`).join('')}</select>`)}</div>
+                ${field('Nama Produk', `<input id="pr-nm" class="input" required value="${p.name}" placeholder="Nama Produk">`)}
+                <div class="grid-2">${field('Harga Beli', `<input id="pr-buy" type="number" class="input" required value="${p.buyPrice}" placeholder="Harga Beli">`)}${field('Harga Jual', `<input id="pr-sell" type="number" class="input" required value="${p.sellPrice}" placeholder="Harga Jual">`)}</div>
                 <div class="grid-2">${field('Harga Grosir (opsional)', `<input id="pr-gro" type="number" min="0" class="input" value="${p.wholesalePrice || ''}">`)}${field('Harga Member (opsional)', `<input id="pr-mem" type="number" min="0" class="input" value="${p.memberPrice || ''}">`)}</div>
                 <div class="grid-2">${field('Nama Kemasan Beli', `<input id="pr-pack" class="input" placeholder="mis. kodi, dus" value="${escH(p.packName || '')}">`)}${field('Isi per Kemasan', `<input id="pr-size" type="number" min="0" class="input" value="${p.packSize || ''}">`)}</div>
-                <div class="grid-2"><input id="pr-stk" type="number" class="input" required value="${p.stock}" placeholder="Stok"><input id="pr-min" type="number" class="input" required value="${p.minStock}" placeholder="Min Stok"></div>
+                <div class="grid-2">${field('Stok', `<input id="pr-stk" data-awal="${p.stock}" type="number" min="0" step="1" class="input" required value="${p.stock}" placeholder="Stok">`)}${field('Stok Minimum', `<input id="pr-min" type="number" class="input" required value="${p.minStock}" placeholder="Min Stok">`)}</div>
                 <button type="submit" class="btn btn-primary btn-block">Simpan</button>
             </form>`);
         }
@@ -2127,13 +2233,23 @@ html.dark [class*="-soft"] { background:#22323f; color:#e6edf3; }
             if (id) { const i=DB.products.findIndex(x=>x.id===id); if(i>=0) DB.products[i]=d; } else DB.products.unshift(d);
             saveDB(); closeModal(); playBeep('ok'); toast('Produk disimpan'); renderProducts(document.getElementById('content-area'));
         }
+        function askArchive() { toast('Arsip hanya tersedia saat tersambung ke database', 'warn'); }
         function delProd(id) { DB.products=DB.products.filter(x=>x.id!==id); saveDB(); toast('Produk dihapus','warn'); renderProducts(document.getElementById('content-area')); }
 
         function renderCategories(el) {
-            el.innerHTML = `<div class="page-scroll"><div class="toolbar"><strong>Kategori Produk</strong><button class="btn btn-primary" onclick="openCatModal()">+ Tambah</button></div><div class="grid-3">${DB.categories.map(c=>`<div class="card card-pad toolbar"><div><strong>${c.name}</strong><div style="font-size:11px;color:#94a3b8;">${DB.products.filter(p=>p.categoryId===c.id).length} produk</div></div><button class="btn btn-rose-soft btn-sm" onclick="delCat('${c.id}')">Hapus</button></div>`).join('')}</div></div>`;
+            el.innerHTML = `<div class="page-scroll"><div class="toolbar"><strong>Kategori Produk</strong><button class="btn btn-primary" onclick="openCatModal()">+ Tambah</button></div><div class="grid-3">${DB.categories.map(c=>`<div class="card card-pad toolbar"><div><strong>${c.name}</strong><div style="font-size:11px;color:#94a3b8;">${DB.products.filter(p=>p.categoryId===c.id).length} produk</div></div><div class="toolbar-group"><button class="btn btn-amber-soft btn-sm" onclick="openCatModal('${c.id}')">Edit</button><button class="btn btn-rose-soft btn-sm" onclick="delCat('${c.id}')">Hapus</button></div></div>`).join('')}</div></div>`;
         }
-        function openCatModal() { openModal('Tambah Kategori', `<form onsubmit="saveCat(event)" style="display:flex;flex-direction:column;gap:10px;"><input id="cat-nm" class="input" required placeholder="Nama Kategori"><button class="btn btn-primary btn-block" type="submit">Simpan</button></form>`, 360); }
-        function saveCat(e) { e.preventDefault(); DB.categories.push({id:genId('CAT'), name:document.getElementById('cat-nm').value.trim()}); saveDB(); closeModal(); renderCategories(document.getElementById('content-area')); }
+        function openCatModal(id = null) {
+            const c = id ? DB.categories.find(x => x.id === id) : { name: '' }; if (!c) return;
+            openModal(id ? 'Edit Kategori' : 'Tambah Kategori', `<form onsubmit="saveCat(event,'${id || ''}')" style="display:flex;flex-direction:column;gap:10px;"><input id="cat-nm" class="input" required value="${escH(c.name)}" placeholder="Nama Kategori"><button class="btn btn-primary btn-block" type="submit">Simpan</button></form>`, 360);
+        }
+        function saveCat(e, id) {
+            e.preventDefault();
+            const name = document.getElementById('cat-nm').value.trim(); if (!name) return;
+            const old = DB.categories.find(c => c.id === id);
+            if (old) old.name = name; else DB.categories.push({ id: genId('CAT'), name });
+            saveDB(); closeModal(); renderCategories(document.getElementById('content-area'));
+        }
         function delCat(id) { DB.categories=DB.categories.filter(c=>c.id!==id); saveDB(); renderCategories(document.getElementById('content-area')); }
 
         function renderPurchases(el) {
@@ -2247,8 +2363,17 @@ const $ = id => document.getElementById(id);
 const day = t => { const d = new Date(t); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const hm = t => new Date(t).toTimeString().slice(0, 5);
 const run = async q => { const { data, error } = await q; if (error) throw error; return data; };
-const fail = e => { playBeep('err'); toast(safe(e.message || e), 'err'); };
-const all = (t, sel = '*') => run(sb.from(t).select(sel).eq('store_id', store));
+const fail = e => { playBeep('err'); toast(e.code === '23503' ? 'Tidak bisa dihapus: data ini sudah tercatat di riwayat toko.' : safe(e.message || e), 'err'); };
+const all = async (t, sel = '*') => {
+  const size = 1000, out = [];
+  for (let from = 0; ; from += size) {
+    let q = sb.from(t).select(sel).eq('store_id', store);
+    if (t !== 'members') q = q.order('id'); // urutan tetap agar antar halaman tidak dobel
+    const rows = await run(q.range(from, from + size - 1));
+    out.push(...rows);
+    if (rows.length < size) return out;
+  }
+};
 
 // Data browser lama tidak boleh tertimpa mode cloud
 saveDB = () => {};
@@ -2262,7 +2387,7 @@ async function load() {
   const d = empty(), who = id => safe(mem.find(m => m.user_id === id)?.name || 'kasir');
   Object.assign(d, { storeName: safe(s.name), storeAddress: safe(s.address), storePhone: safe(s.phone) });
   d.categories = cat.map(c => ({ id: c.id, name: safe(c.name) }));
-  d.products = pr.map(p => ({ id: p.id, barcode: safe(p.barcode), categoryId: p.category_id, name: safe(p.name), buyPrice: +p.buy_price, sellPrice: +p.sell_price, wholesalePrice: +p.wholesale_price, memberPrice: +p.member_price, stock: p.stock, minStock: p.min_stock, packName: safe(p.pack_name), packSize: p.pack_size }));
+  d.products = pr.map(p => ({ id: p.id, barcode: safe(p.barcode), categoryId: p.category_id, name: safe(p.name), buyPrice: +p.buy_price, sellPrice: +p.sell_price, wholesalePrice: +p.wholesale_price, memberPrice: +p.member_price, stock: p.stock, minStock: p.min_stock, packName: safe(p.pack_name), packSize: p.pack_size, archived: !!p.archived }));
   d.customers = [{ id: null, name: 'Pelanggan Umum', phone: '-', address: '-', category: 'Umum' }, ...cu.map(c => ({ id: c.id, name: safe(c.name), phone: safe(c.phone), address: safe(c.address), category: safe(c.category) }))];
   d.suppliers = su.map(x => ({ id: x.id, name: safe(x.name), contact: safe(x.contact), phone: safe(x.phone), note: safe(x.note) }));
   d.sales = sa.sort((a, b) => a.created_at.localeCompare(b.created_at)).map(x => ({ id: x.id, date: day(x.created_at), time: hm(x.created_at), operator: who(x.cashier_id), customerName: d.customers.find(c => c.id === x.customer_id)?.name || 'Pelanggan Umum', subtotal: +x.subtotal, discountTotal: +x.discount, total: +x.total, hpp: +x.hpp, method: x.method, paid: +x.paid, change: +x.change, items: x.sale_items.map(i => ({ productId: i.product_id, name: safe(i.name), qty: i.qty, price: +i.price, buyPrice: +i.buy_price })) }));
@@ -2275,7 +2400,23 @@ async function load() {
   d.sales = d.sales.filter(s => !d.voidedSales.some(v => v.id === s.id));
   d.cashflows = cf.sort((a, b) => b.created_at.localeCompare(a.created_at)).map(x => ({ id: x.id, date: day(x.created_at), type: x.type, category: safe(x.category), note: safe(x.note), amount: +x.amount, operator: '-' }));
   d.cashbox.balance = d.cashflows.reduce((n, x) => n + (x.type === 'in' ? x.amount : -x.amount), 0);
+  // Arsip dipisah paling akhir agar nama barang di riwayat tetap muncul
+  d.archived = d.products.filter(p => p.archived);
+  d.products = d.products.filter(p => !p.archived);
   DB = d;
+  dropArchived();
+  updateNotifBadge();
+}
+
+function dropArchived() {
+  const gone = cart.filter(i => DB.archived.some(p => p.id === i.productId));
+  if (gone.length) {
+    cart = cart.filter(i => !gone.includes(i));
+    if ($('p-method') && !$('modal-overlay').classList.contains('hidden')) closeModal();
+    refreshCart();
+    toast(`Dikeluarkan dari keranjang karena diarsipkan: ${gone.map(i => i.name).join(', ')}`, 'warn');
+  }
+  if (currentRoute === 'pos') updatePOSGrid();
 }
 
 async function enter() {
@@ -2311,12 +2452,51 @@ saveProd = (e, id) => {
   e.preventDefault();
   const row = { barcode: text('pr-bc') || null, category_id: $('pr-cat').value || null, name: text('pr-nm'), buy_price: num('pr-buy'), sell_price: num('pr-sell'), min_stock: num('pr-min'), wholesale_price: num('pr-gro'), member_price: num('pr-mem'), pack_name: $('pr-pack')?.value || '', pack_size: num('pr-size') };
   if (!id) row.stock = num('pr-stk'); // stok produk lama tidak ditimpa agar penjualan kasir lain tidak hilang
-  write(upsert('products', id, row), id ? 'Produk disimpan (stok tidak diubah)' : 'Produk disimpan', renderProducts);
+  // Stok produk lama hanya disesuaikan kalau angkanya memang diubah, dan dicatat di Riwayat Stok
+  const stk = $('pr-stk'), stockChanged = !!id && stk.value !== '' && stk.value !== stk.dataset.awal;
+  const real = Number(stk.value);
+  if (stockChanged && !(Number.isInteger(real) && real >= 0)) return toast('Stok harus angka bulat, minimal 0', 'warn');
+  const save = async () => {
+    await run(upsert('products', id, row));
+    if (stockChanged) await run(sb.rpc('stock_opname', { p_store: store, p_product: id, p_real: real, p_note: 'Edit produk' }));
+    return { data: null, error: null };
+  };
+  write({ then: (ok, no) => save().then(ok, no) }, stockChanged ? `Produk disimpan, stok jadi ${real}` : 'Produk disimpan', renderProducts);
 };
-saveCat = e => { e.preventDefault(); write(upsert('categories', null, { name: text('cat-nm') }), 'Kategori disimpan', renderCategories); };
+saveCat = (e, id) => { e.preventDefault(); write(upsert('categories', id, { name: text('cat-nm') }), 'Kategori disimpan', renderCategories); };
 saveCus = (e, id) => { e.preventDefault(); write(upsert('customers', id, { name: text('cu-nm'), phone: text('cu-ph'), category: $('cu-cat').value, address: text('cu-ad') }), 'Pelanggan disimpan', renderCustomers); };
 saveSup = (e, id) => { e.preventDefault(); write(upsert('suppliers', id, { name: text('sp-nm'), contact: text('sp-ct'), phone: text('sp-ph'), note: text('sp-nt') }), 'Pemasok disimpan', renderSuppliers); };
-delProd = id => write(remove('products', id), 'Produk dihapus', renderProducts);
+const setArchive = (id, archived) => write(sb.from('products').update({ archived }).eq('id', id).select().single(), archived ? 'Produk diarsipkan' : 'Produk ditampilkan lagi', renderProducts);
+askArchive = id => {
+  const p = DB.products.find(x => x.id === id); if (!p) return;
+  askConfirm(`Arsipkan <strong>${escH(p.name)}</strong>? Produk tidak bisa dijual lagi, riwayat tetap ada.${p.stock > 0 ? ` Sisa stok: ${p.stock}.` : ''}`, () => setArchive(id, true), 'Ya, Arsipkan', 'btn-primary');
+};
+delProd = async id => {
+  const { error } = await remove('products', id);
+  if (error?.code === '23503') {
+    if (confirm('Produk ini sudah pernah terjual, jadi tidak bisa dihapus. Arsipkan saja? Produk hilang dari daftar dan kasir, riwayat tetap ada.')) return setArchive(id, true);
+    return;
+  }
+  if (error) return fail(error);
+  await load(); playBeep('ok'); toast('Produk dihapus'); renderProducts($('content-area'));
+};
+const listProducts = renderProducts;
+renderProducts = el => {
+  listProducts(el);
+  const page = el.querySelector('.page-scroll');
+  if (!page || !DB.archived?.length || currentRoute === 'pos') return;
+  const box = document.createElement('div');
+  box.className = 'card card-pad'; box.style.flexShrink = '0';
+  box.innerHTML = `<strong>Diarsipkan (${DB.archived.length})</strong>`;
+  DB.archived.forEach(p => {
+    const row = document.createElement('div'); row.className = 'toolbar'; row.style.marginTop = '10px';
+    const name = document.createElement('span'); name.innerHTML = p.name;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-emerald'; b.textContent = 'Tampilkan lagi';
+    b.onclick = () => setArchive(p.id, false);
+    row.append(name, b); box.append(row);
+  });
+  page.append(box);
+};
 delCat = id => write(remove('categories', id), 'Kategori dihapus', renderCategories);
 delCus = id => write(remove('customers', id), 'Pelanggan dihapus', renderCustomers);
 delSup = id => write(remove('suppliers', id), 'Pemasok dihapus', renderSuppliers);
@@ -2333,6 +2513,9 @@ finishCheckout = async () => {
   if (pending?.key !== key) pending = { key, id: crypto.randomUUID() };
   busy = true;
   try {
+    // Produk bisa saja baru diarsipkan dari perangkat lain
+    const gone = await run(sb.from('products').select('id').eq('store_id', store).eq('archived', true).in('id', cart.map(i => i.productId)));
+    if (gone.length) { await load(); if (currentRoute === 'pos') renderPOS($('content-area')); return; }
     const id = await run(sb.rpc('create_sale', { p_id: pending.id, ...args }));
     pending = null; cart = []; posDiscVal = 0;
     await load(); refreshCart();
@@ -2364,12 +2547,40 @@ saveCashflow = (e, id) => {
 saveStore = () => act(sb.from('stores').update({ name: val('st-name'), address: val('st-addr'), phone: val('st-phone') }).eq('id', store).select().single(), 'Data toko disimpan');
 
 const notYet = e => { e?.preventDefault?.(); toast('Fitur ini belum tersambung ke database', 'warn'); };
-confirmDeleteDebt = saveReturn = addCash = savePromo = delPromo = saveBuyReturn = saveClosing = savePassword = restoreData = delCashflow = saveOp = delOp = notYet;
+confirmDeleteDebt = saveReturn = addCash = savePromo = delPromo = saveBuyReturn = saveClosing = restoreData = delCashflow = saveOp = delOp = notYet;
+
+savePassword = async () => {
+  try {
+    const { data: { user } } = await sb.auth.getUser();
+    const check = await sb.auth.signInWithPassword({ email: user.email, password: val('pw-old') });
+    if (check.error) return toast('Password lama salah. Jika biasa masuk dengan Google, keluar lalu pakai "Lupa password".', 'err');
+    await run(sb.auth.updateUser({ password: val('pw-new') }));
+    done('Password diganti');
+  } catch (e) { fail(e); }
+};
+const saveNewPassword = async e => {
+  e.preventDefault();
+  try { await run(sb.auth.updateUser({ password: $('rs-pw').value })); closeModal(); toast('Password baru tersimpan'); }
+  catch (err) { fail(err); }
+};
+sb.auth.onAuthStateChange(event => {
+  if (event !== 'PASSWORD_RECOVERY') return;
+  setTimeout(() => {
+    openModal('Buat Password Baru', '<form id="rs-form" style="display:flex;flex-direction:column;gap:10px;"><input id="rs-pw" type="password" class="input" required minlength="8" autocomplete="new-password" placeholder="Password baru (minimal 8 karakter)"><button type="submit" class="btn btn-primary btn-block">Simpan Password</button></form>', 380);
+    $('rs-form').onsubmit = saveNewPassword;
+  }, 500);
+});
 
 $('login-username').placeholder = 'Email';
 $('login-password').placeholder = 'Password';
 const form = $('login-username').form, back = location.origin + location.pathname;
 const button = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-slate btn-block'; b.textContent = label; b.onclick = fn; form.appendChild(b); };
+button('Lupa password?', async () => {
+  const email = text('login-username');
+  if (!email.includes('@')) return toast('Isi email Anda dulu di kolom Email', 'warn');
+  try { await run(sb.auth.resetPasswordForEmail(email, { redirectTo: back })); toast('Cek email Anda untuk tautan ganti password'); }
+  catch (e) { fail(e); }
+});
 button('Daftar akun baru', () => { location.hash = 'daftar'; });
 button('Masuk dengan Google', () => run(sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back } })).catch(fail));
 // Lanjutkan sesi (setelah kembali dari Google, tautan email, atau muat ulang)
@@ -2409,11 +2620,35 @@ setInterval(() => { if (store && !busy) load().catch(() => {}); }, 30000);
 (() => {
   const b = document.createElement('button'), root = document.documentElement;
   b.id = 'theme-btn'; b.type = 'button';
-  const label = () => { b.textContent = root.classList.contains('dark') ? 'Mode terang' : 'Mode gelap'; };
+  const svg = p => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const moon = svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>');
+  const sun = svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/>');
+  const set = (el, icon, text) => { el.innerHTML = icon; el.title = text; el.setAttribute('aria-label', text); };
+  const label = () => { const d = root.classList.contains('dark'); set(b, d ? sun : moon, d ? 'Mode terang' : 'Mode gelap'); };
+  // Tombol suara: mematikan atau menyalakan bunyi kasir
+  const s = document.createElement('button'); s.id = 'sound-btn'; s.type = 'button';
+  let mute = false; try { mute = localStorage.getItem('suara') === 'mati'; } catch (e) {}
+  const spk = '<path d="M11 5 6 9H2v6h4l5 4z"/>';
+  const soundLabel = () => set(s, svg(spk + (mute ? '<path d="m22 9-6 6M16 9l6 6"/>' : '<path d="M15.500 8.500a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>')), mute ? 'Suara mati' : 'Suara nyala');
+  const beep = window.playBeep;
+  // Bunyi hasil diberi jeda agar tidak tertimpa bunyi klik; panggilan ganda cukup sekali
+  let wait;
+  window.playBeep = type => {
+    if (mute) return;
+    if (type === 'tap') return beep(type);
+    clearTimeout(wait); wait = setTimeout(() => beep(type), 160);
+  };
+  // Semua pesan berhasil atau gagal ikut berbunyi
+  const show = window.toast;
+  window.toast = (msg, type) => { show(msg, type); window.playBeep(type === 'err' || type === 'warn' ? 'err' : 'ok'); };
+  s.onclick = () => { mute = !mute; try { localStorage.setItem('suara', mute ? 'mati' : 'nyala'); } catch (e) {} soundLabel(); window.playBeep('ok'); };
+  soundLabel();
+  // Bunyi klik untuk setiap tombol
+  document.addEventListener('click', e => { const t = e.target.closest('button'); if (t && t !== s) window.playBeep('tap'); }, true);
   b.onclick = () => { const d = root.classList.toggle('dark'); try { localStorage.setItem('tema', d ? 'dark' : 'light'); } catch (e) {} label(); };
   const head = document.querySelector('.header-right'), app = document.getElementById('app-shell');
   // Di layar masuk tombol melayang, di dalam aplikasi tombol ada di header
-  const place = () => { const inApp = app.offsetParent !== null || app.getClientRects().length > 0; const to = inApp ? head : document.body; if (b.parentNode !== to) to.prepend(b); b.classList.toggle('floating', !inApp); };
+  const place = () => { const inApp = app.offsetParent !== null || app.getClientRects().length > 0; const to = inApp ? head : document.body; if (b.parentNode !== to) to.prepend(b); b.classList.toggle('floating', !inApp); if (inApp) head.prepend(s); else s.remove(); };
   label(); place();
   new MutationObserver(place).observe(app, { attributes: true });
 })();
