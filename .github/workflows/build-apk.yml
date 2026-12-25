@@ -6,6 +6,8 @@ on:
 
 jobs:
   apk:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     env:
       BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -35,3 +37,7 @@ jobs:
         with:
           name: KasirPintar-APK
           path: twa/app-release-signed.apk
+      - name: Buat Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.0.$GITHUB_RUN_NUMBER" twa/app-release-signed.apk --title "KasirPintar 1.0.$GITHUB_RUN_NUMBER" --notes "APK KasirPintar" --latest
