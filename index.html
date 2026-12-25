@@ -583,8 +583,8 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
             <div class="login-body">
                 <form onsubmit="handleLoginSubmit(event)" style="display:flex;flex-direction:column;gap:12px;">
                     <div class="form-group">
-                        <label class="form-label">Username</label>
-                        <input type="text" id="login-username" class="input" required placeholder="Masukkan username">
+                        <label class="form-label">Email</label>
+                        <input id="login-username" type="email" autocomplete="username" class="input" required placeholder="Email">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Password</label>
@@ -1138,13 +1138,9 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
         // 3. AUTH, SIDEBAR, HEADER CART BADGE & NAVIGATION
         // ============================================================
         function handleLoginSubmit(e) {
+            // Diganti oleh login database di bawah. Ini hanya terpakai kalau server gagal dimuat.
             e.preventDefault();
-            const u = document.getElementById('login-username').value.trim().toLowerCase();
-            const p = document.getElementById('login-password').value;
-            const user = DB.operators.find(o => o.username.toLowerCase() === u && o.password === p);
-            if (!user) { playBeep('err'); toast('Username atau password salah!', 'err'); return; }
-            if (user.status === 'Nonaktif') { playBeep('err'); toast('Akun operator sedang Nonaktif!', 'err'); return; }
-            loginAs(user);
+            playBeep('err'); toast('Tidak bisa tersambung ke server. Periksa internet lalu muat ulang halaman.', 'err');
         }
         function loginAs(user) {
             currentUser = user; playBeep('ok');
@@ -2434,11 +2430,13 @@ async function enter() {
   const { data: { user } } = await sb.auth.getUser();
   let m = (await run(sb.from('members').select('*').eq('user_id', user.id)))[0];
   if (!m) {
-    if (!confirm('Akun ini belum punya toko. Buat toko BARU sebagai admin? (Kasir: pilih Batal, minta admin mendaftarkan Anda)')) return sb.auth.signOut();
+    const belum = () => { sb.auth.signOut({ scope: 'local' }); toast('Akun belum terhubung ke toko. Minta admin menambahkan email Anda di menu Operator.', 'warn'); };
+    if (user.user_metadata?.store === '') return belum();
+    if (!confirm('Akun ini belum punya toko. Buat toko BARU sebagai admin? (Kasir: pilih Batal, minta admin mendaftarkan Anda)')) return belum();
     await run(sb.rpc('create_store', { p_name: user.user_metadata?.store || 'KasirPintar Mart', p_owner: user.user_metadata?.name || user.user_metadata?.full_name || 'Admin' }));
     m = (await run(sb.from('members').select('*').eq('user_id', user.id)))[0];
   }
-  if (m.role === 'nonaktif') { toast('Akun Anda dinonaktifkan. Hubungi admin.', 'err'); return sb.auth.signOut(); }
+  if (m.role === 'nonaktif') { toast('Akun Anda dinonaktifkan. Hubungi admin.', 'err'); return sb.auth.signOut({ scope: 'local' }); }
   store = m.store_id;
   await load();
   loginAs({ id: user.id, name: safe(m.name), username: safe(m.name), role: m.role, status: 'Aktif', permissions: defaultPermissions(m.role) });
@@ -2446,11 +2444,24 @@ async function enter() {
 warnDefaultPassword = () => {};
 handleLoginSubmit = async e => {
   e.preventDefault();
-  try { await run(sb.auth.signInWithPassword({ email: $('login-username').value.trim(), password: $('login-password').value })); await enter(); }
-  catch (err) { fail(err); }
+  const btn = e.target.querySelector('[type=submit]');
+  if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = 'Memeriksa…';
+  try { await run(sb.auth.signInWithPassword({ email: $('login-username').value.trim(), password: $('login-password').value })); await enter(); $('login-password').value = '';
+    try { localStorage.setItem('emailTerakhir', $('login-username').value.trim()); } catch (e) {} // hanya email, bukan password
+  }
+  catch (err) {
+    const m = String(err.message || err);
+    fail(/invalid login/i.test(m) ? 'Email atau password salah' : /not confirmed/i.test(m) ? 'Email belum dikonfirmasi. Cek kotak masuk email Anda.' : /fetch|network/i.test(m) ? 'Tidak ada koneksi internet' : err);
+  }
+  finally { btn.disabled = false; btn.textContent = 'Masuk ke Aplikasi'; }
 };
 const oldLogout = logout;
-logout = () => { sb.auth.signOut(); store = null; cart = []; DB = empty(); oldLogout(); };
+logout = () => {
+  sb.auth.signOut({ scope: 'local' }); store = null; cart = []; DB = empty();
+  closeModal(); $('login-password').value = ''; $('login-password').type = 'password'; setEye(document.querySelector('#login-screen .pwd-toggle'), false);
+  oldLogout();
+};
 
 // Tulis data lalu muat ulang dari server
 async function write(q, msg, render) {
@@ -2645,8 +2656,8 @@ sb.auth.onAuthStateChange(event => {
   }, 500);
 });
 
-$('login-username').placeholder = 'Email';
 $('login-password').placeholder = 'Password';
+try { $('login-username').value = localStorage.getItem('emailTerakhir') || ''; } catch (e) {}
 const form = $('login-username').form, back = location.origin + location.pathname;
 const button = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-slate btn-block'; b.textContent = label; b.onclick = fn; form.appendChild(b); };
 button('Lupa password?', async () => {
