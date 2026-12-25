@@ -9,7 +9,7 @@
   "navigationColor": "#2c3e50",
   "backgroundColor": "#f1f5f9",
   "startUrl": "/kasirpintar_pos_manajemen_toko_lengkap/",
-  "webManifestUrl": "https://malja321999.github.io/kasirpintar_pos_manajemen_toko_lengkap/manifest.json",
+"webManifestUrl": "https://malja321999.github.io/kasirpintar_pos_manajemen_toko_lengkap/manifest.webmanifest",
   "iconUrl": "https://malja321999.github.io/kasirpintar_pos_manajemen_toko_lengkap/icon-512.png",
   "signingKey": { "path": "./android.keystore", "alias": "kasirpintar" },
   "appVersion": "1.0.1",
