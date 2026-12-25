@@ -1,0 +1,20 @@
+{
+  "packageId": "io.github.malja321999.kasirpintar",
+  "host": "malja321999.github.io",
+  "name": "KasirPintar POS",
+  "launcherName": "KasirPintar",
+  "display": "standalone",
+  "orientation": "default",
+  "themeColor": "#2c3e50",
+  "navigationColor": "#2c3e50",
+  "backgroundColor": "#f1f5f9",
+  "startUrl": "/kasirpintar_pos_manajemen_toko_lengkap/",
+  "webManifestUrl": "https://malja321999.github.io/kasirpintar_pos_manajemen_toko_lengkap/manifest.json",
+  "iconUrl": "https://malja321999.github.io/kasirpintar_pos_manajemen_toko_lengkap/icon-512.png",
+  "signingKey": { "path": "./android.keystore", "alias": "kasirpintar" },
+  "appVersion": "1.0.0",
+  "appVersionCode": 1,
+  "splashScreenFadeOutDuration": 300,
+  "enableNotifications": false,
+  "fallbackType": "customtabs"
+}
