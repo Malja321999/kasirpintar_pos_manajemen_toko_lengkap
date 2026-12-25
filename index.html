@@ -903,7 +903,7 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
             return [mid(DB.storeName), mid(DB.storeAddress), mid(DB.storePhone), line, `Nota: ${s.id.slice(0, 8)}`, `${fmtDate(s.date)} ${s.time}`, row('Kasir', s.operator), row('Pelanggan', s.customerName), line,
                 ...s.items.flatMap(i => [i.name, row(`${i.qty} x ${fmtNum(i.price)}`, fmtNum(i.qty * i.price))]), line,
                 row('Subtotal', fmtNum(s.subtotal)), ...(s.discountTotal ? [row('Diskon', '-' + fmtNum(s.discountTotal))] : []),
-                row('TOTAL', fmtNum(s.total)), row(`Bayar (${s.method})`, fmtNum(s.paid)), row('Kembali', fmtNum(s.change)),
+                ...(s.refunded ? [row('Retur', '-' + fmtNum(s.refunded))] : []), row('TOTAL', fmtNum(s.total)), row(`Bayar (${s.method})`, fmtNum(s.paid)), row('Kembali', fmtNum(s.change)),
                 ...(s.voided ? [mid('** DIBATALKAN **')] : []), line, mid('Terima kasih!'), '', '', ''].join('\n');
         }
         function printBluetooth(id) {
@@ -1750,7 +1750,7 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
         function renderDebtPage(el, kind) {
             const rec = kind === 'piutang', list = rec ? DB.receivables : DB.debts;
             el.innerHTML = `<div class="page-scroll"><strong>${rec ? 'Piutang Pelanggan' : 'Hutang Pemasok'}</strong>${tableCard([rec ? 'Pelanggan' : 'Pemasok', 'Aksi', 'Sisa', 'Total', 'Jatuh Tempo', 'Status', 'Ref'],
-                list.map(d => `<tr><td style="font-weight:600;">${escH(rec ? d.customerName : d.supplierName)}</td><td>${d.total > d.paid ? `<button class="btn btn-emerald btn-sm" onclick="openDebtPaymentModal('${kind}','${d.id}')">Bayar</button> ` : ''}<button class="btn btn-indigo-soft btn-sm" onclick="openDebtHistoryModal('${kind}','${d.id}')">Riwayat</button></td><td><strong>${fmtRp(d.total - d.paid)}</strong></td><td>${fmtRp(d.total)}</td><td>${fmtDate(d.dueDate)}${d.total > d.paid && daysLate(d.dueDate) ? ` <span class="badge badge-red">telat ${daysLate(d.dueDate)} hari</span>` : ''}</td><td><span class="badge ${d.status === 'Lunas' ? 'badge-green' : 'badge-amber'}">${d.status}</span></td><td class="font-mono">${d.refId}</td></tr>`).join(''))}</div>`;
+                list.map(d => `<tr><td style="font-weight:600;">${escH(rec ? d.customerName : d.supplierName)}</td><td>${d.total > d.paid ? `<button class="btn btn-emerald btn-sm" onclick="openDebtPaymentModal('${kind}','${d.id}')">Bayar</button> ` : ''}<button class="btn btn-indigo-soft btn-sm" onclick="openDebtHistoryModal('${kind}','${d.id}')">Riwayat</button>${currentUser?.role === 'admin' ? ` <button class="btn btn-rose-soft btn-sm" onclick="confirmDeleteDebt('${kind}','${d.id}')">Hapus</button>` : ''}</td><td><strong>${fmtRp(d.total - d.paid)}</strong></td><td>${fmtRp(d.total)}</td><td>${fmtDate(d.dueDate)}${d.total > d.paid && daysLate(d.dueDate) ? ` <span class="badge badge-red">telat ${daysLate(d.dueDate)} hari</span>` : ''}</td><td><span class="badge ${d.status === 'Lunas' ? 'badge-green' : 'badge-amber'}">${d.status}</span></td><td class="font-mono">${d.refId}</td></tr>`).join(''))}</div>`;
         }
         function renderDebts(el) { renderDebtPage(el, 'hutang'); }
         function renderReceivables(el) { renderDebtPage(el, 'piutang'); }
@@ -1787,8 +1787,8 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
         // --- Diskon & promo ---
         const promoText = d => d.type === 'percent' ? d.value + '%' : fmtRp(d.value);
         function renderDiscounts(el) {
-            el.innerHTML = `<div class="page-scroll"><div class="toolbar"><strong>Diskon & Promo</strong><button class="btn btn-primary" onclick="openPromoModal()">+ Tambah Promo</button></div>${tableCard(['Nama', 'Potongan', 'Min. Belanja', 'Aksi'],
-                DB.discounts.map(d => `<tr><td>${escH(d.name)}</td><td><span class="badge badge-indigo">${promoText(d)}</span></td><td>${fmtRp(d.minPurchase)}</td><td><button class="btn btn-rose-soft btn-sm" onclick="delPromo('${d.id}')">Hapus</button></td></tr>`).join(''))}</div>`;
+            el.innerHTML = `<div class="page-scroll"><div class="toolbar"><strong>Diskon & Promo</strong>${currentUser?.role === 'admin' ? '<button class="btn btn-primary" onclick="openPromoModal()">+ Tambah Promo</button>' : ''}</div>${tableCard(['Nama', 'Potongan', 'Min. Belanja', 'Aksi'],
+                DB.discounts.map(d => `<tr><td>${escH(d.name)}</td><td><span class="badge badge-indigo">${promoText(d)}</span></td><td>${fmtRp(d.minPurchase)}</td><td>${currentUser?.role === 'admin' ? `<button class="btn btn-rose-soft btn-sm" onclick="delPromo('${d.id}')">Hapus</button>` : '-'}</td></tr>`).join(''))}</div>`;
         }
         function openPromoModal() {
             openModal('Tambah Promo', formWrap('savePromo()', field('Nama', '<input id="pm-name" class="input" required>') + field('Jenis', '<select id="pm-type" class="select"><option value="percent">Persen (%)</option><option value="nominal">Rupiah (Rp)</option></select>') + field('Nilai', '<input id="pm-val" type="number" min="1" class="input" required>') + field('Minimal Belanja (Rp)', '<input id="pm-min" type="number" min="0" value="0" class="input" required>'), 'Simpan'), 400);
@@ -1904,7 +1904,7 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
             el.innerHTML = `<div class="page-scroll">
                 ${admin ? `<div class="card card-pad" style="flex-shrink:0;"><strong>Data Toko (tampil di struk)</strong>${formWrap('saveStore()', field('Nama Toko', `<input id="st-name" class="input" required value="${escH(DB.storeName)}">`) + field('Alamat', `<input id="st-addr" class="input" value="${escH(DB.storeAddress)}">`) + field('Telepon', `<input id="st-phone" class="input" value="${escH(DB.storePhone)}">`), 'Simpan Data Toko')}</div>` : ''}
                 <div class="card card-pad" style="flex-shrink:0;"><strong>Ganti Password Saya</strong>${formWrap('savePassword()', field('Password Lama', '<input id="pw-old" type="password" class="input" required>') + field('Password Baru (minimal 8 karakter)', '<input id="pw-new" type="password" class="input" required minlength="8">'), 'Ganti Password')}</div>
-                ${admin ? `<div class="card card-pad" style="flex-shrink:0;display:flex;flex-direction:column;gap:10px;"><strong>Cadangan Data</strong><div style="font-size:12px;color:#64748b;">File cadangan berisi semua data termasuk password operator, jadi simpan di tempat aman.</div><button class="btn btn-primary" onclick="backupData()">Simpan Cadangan</button>${field('Pulihkan dari file cadangan', '<input type="file" accept=".json,application/json" class="input" onchange="restoreData(this)">')}</div>` : ''}
+                ${admin ? `<div class="card card-pad" style="flex-shrink:0;display:flex;flex-direction:column;gap:10px;"><strong>Cadangan Data</strong><div style="font-size:12px;color:#64748b;">File cadangan berisi salinan data toko untuk arsip, jadi simpan di tempat aman. Memulihkan database dilakukan lewat Supabase.</div><button class="btn btn-primary" onclick="backupData()">Simpan Cadangan</button></div>` : ''}
             </div>`;
         }
         function saveStore() { DB.storeName = clean(val('st-name')); DB.storeAddress = clean(val('st-addr')); DB.storePhone = clean(val('st-phone')); done('Data toko disimpan'); }
@@ -1934,7 +1934,7 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
         // Laba bersih = laba kotor + pendapatan lain - biaya usaha.
         // Uang penjualan, kulakan, pelunasan dan pengembalian bukan pendapatan/biaya (sudah ada di laba kotor).
         function netProfit(gross, prefix) {
-            const skipIn = ['Penjualan', 'Bayar Piutang', 'Retur Pembelian'], skipOut = ['Kulakan', 'Bayar Hutang', 'Retur Penjualan', 'Pembatalan'];
+            const skipIn = ['Penjualan', 'Bayar Piutang', 'Pembayaran piutang', 'Retur Pembelian'], skipOut = ['Kulakan', 'Bayar Hutang', 'Pembayaran hutang', 'Retur Penjualan', 'Pembatalan'];
             return DB.cashflows.filter(c => c.date.startsWith(prefix)).reduce((n, c) =>
                 c.type === 'in' ? (skipIn.includes(c.category) ? n : n + c.amount) : (skipOut.includes(c.category) ? n : n - c.amount), gross);
         }
@@ -2036,6 +2036,7 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
         // ============================================================
         // 6. ARUS KAS (PEMASUKAN & PENGELUARAN)
         // ============================================================
+        const AUTO_CATS = ['Penjualan', 'Kulakan', 'Pembatalan', 'Retur Penjualan', 'Retur Pembelian', 'Pembayaran piutang', 'Pembayaran hutang', 'Tutup Kasir'];
         function renderCashflow(el) {
             const tIn = DB.cashflows.filter(c => c.type === 'in').reduce((s, c) => s + c.amount, 0);
             const tOut = DB.cashflows.filter(c => c.type === 'out').reduce((s, c) => s + c.amount, 0);
@@ -2058,7 +2059,7 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
                     </div>
                 </div>
                 <div class="card"><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Tipe</th><th>Kategori</th><th>Catatan</th><th>Operator</th><th class="text-right">Nominal</th><th class="text-center">Aksi</th></tr></thead><tbody>
-                    ${list.map(c => `<tr><td>${fmtDate(c.date)}</td><td><span class="badge ${c.type==='in'?'badge-green':'badge-red'}">${c.type==='in'?'Masuk':'Keluar'}</span></td><td style="font-weight:600;">${c.category}</td><td>${c.note}</td><td>${c.operator||'admin'}</td><td class="text-right" style="font-weight:700;color:${c.type==='in'?'var(--emerald)':'var(--rose)'};">${c.type==='in'?'+':'-'}${fmtRp(c.amount)}</td><td class="text-center"><button class="btn btn-amber-soft btn-sm" onclick="openCashflowModal('${c.type}','${c.id}')">Edit</button> <button class="btn btn-rose-soft btn-sm" onclick="delCashflow('${c.id}')">Hapus</button></td></tr>`).join('')}
+                    ${list.map(c => `<tr><td>${fmtDate(c.date)}</td><td><span class="badge ${c.type==='in'?'badge-green':'badge-red'}">${c.type==='in'?'Masuk':'Keluar'}</span></td><td style="font-weight:600;">${c.category}</td><td>${c.note}</td><td>${c.operator||'admin'}</td><td class="text-right" style="font-weight:700;color:${c.type==='in'?'var(--emerald)':'var(--rose)'};">${c.type==='in'?'+':'-'}${fmtRp(c.amount)}</td><td class="text-center">${AUTO_CATS.includes(c.category) ? '<span class="badge badge-slate">Otomatis</span>' : currentUser?.role === 'admin' ? `<button class="btn btn-amber-soft btn-sm" onclick="openCashflowModal('${c.type}','${c.id}')">Edit</button> <button class="btn btn-rose-soft btn-sm" onclick="delCashflow('${c.id}')">Hapus</button>` : '-'}</td></tr>`).join('')}
                 </tbody></table></div></div>
             </div>`;
         }
@@ -2255,7 +2256,7 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
         function renderPurchases(el) {
             el.innerHTML = `<div class="page-scroll"><div class="toolbar"><strong>Pembelian / Kulakan</strong><button class="btn btn-primary" onclick="openBuyModal()">+ Catat Pembelian</button></div><div class="card"><div class="table-wrap"><table><thead><tr><th>ID</th><th>Tanggal</th><th>Supplier</th><th>Produk</th><th class="text-center">Qty</th><th class="text-right">Total</th></tr></thead><tbody>${DB.purchases.slice().reverse().map(b=>`<tr><td class="font-mono">${b.id}</td><td>${fmtDate(b.date)}</td><td>${b.supplierName}</td><td>${b.itemName}</td><td class="text-center">${b.qty}</td><td class="text-right"><strong>${fmtRp(b.total)}</strong></td></tr>`).join('')}</tbody></table></div></div></div>`;
         }
-        function renderSalesReturn(el) { el.innerHTML=`<div class="page-scroll"><strong>Retur Penjualan</strong><div class="card"><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Ref</th><th>Produk</th><th class="text-center">Qty</th><th class="text-right">Nilai</th></tr></thead><tbody>${DB.salesReturns.map(r=>`<tr><td>${fmtDate(r.date)}</td><td class="font-mono">${r.refId}</td><td>${r.itemName}</td><td class="text-center">${r.qty}</td><td class="text-right" style="color:var(--rose);">${fmtRp(r.amount)}</td></tr>`).join('')}</tbody></table></div></div></div>`; }
+        function renderSalesReturn(el) { el.innerHTML=`<div class="page-scroll"><div class="toolbar"><strong>Retur Penjualan</strong><button class="btn btn-primary" onclick="navigateTo('history')">+ Buat Retur dari Nota</button></div><div class="card"><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Ref</th><th>Produk</th><th class="text-center">Qty</th><th class="text-right">Nilai</th></tr></thead><tbody>${DB.salesReturns.map(r=>`<tr><td>${fmtDate(r.date)}</td><td class="font-mono">${r.refId}</td><td>${r.itemName}</td><td class="text-center">${r.qty}</td><td class="text-right" style="color:var(--rose);">${fmtRp(r.amount)}</td></tr>`).join('')}</tbody></table></div></div></div>`; }
 
         // ============================================================
         // 9. MASTER DATA: PELANGGAN, PEMASOK, OPERATOR (FULL CRUD)
@@ -2381,24 +2382,34 @@ const empty = () => { const d = defaultDB(); for (const k in d) if (Array.isArra
 DB = empty();
 
 async function load() {
-  const [s, cat, pr, cu, su, sa, de, cf, mem, bu, sh] = await Promise.all([
+  // Tabel baru boleh belum ada (SQL belum dijalankan) tanpa membuat aplikasi macet
+  const soft = t => all(t).catch(() => []);
+  const [s, cat, pr, cu, su, sa, de, cf, mem, bu, sh, sr, br, cl, pm] = await Promise.all([
     run(sb.from('stores').select('*').eq('id', store).single()), all('categories'), all('products'), all('customers'), all('suppliers'),
-    all('sales', '*, sale_items(*)'), all('debts', '*, debt_payments(*)'), all('cashflows'), all('members'), all('purchases'), all('stock_history')]);
+    all('sales', '*, sale_items(*)'), all('debts', '*, debt_payments(*)'), all('cashflows'), all('members'), all('purchases'), all('stock_history'), soft('sale_returns'), soft('purchase_returns'), soft('closings'), soft('promos')]);
   const d = empty(), who = id => safe(mem.find(m => m.user_id === id)?.name || 'kasir');
   Object.assign(d, { storeName: safe(s.name), storeAddress: safe(s.address), storePhone: safe(s.phone) });
   d.categories = cat.map(c => ({ id: c.id, name: safe(c.name) }));
   d.products = pr.map(p => ({ id: p.id, barcode: safe(p.barcode), categoryId: p.category_id, name: safe(p.name), buyPrice: +p.buy_price, sellPrice: +p.sell_price, wholesalePrice: +p.wholesale_price, memberPrice: +p.member_price, stock: p.stock, minStock: p.min_stock, packName: safe(p.pack_name), packSize: p.pack_size, archived: !!p.archived }));
   d.customers = [{ id: null, name: 'Pelanggan Umum', phone: '-', address: '-', category: 'Umum' }, ...cu.map(c => ({ id: c.id, name: safe(c.name), phone: safe(c.phone), address: safe(c.address), category: safe(c.category) }))];
   d.suppliers = su.map(x => ({ id: x.id, name: safe(x.name), contact: safe(x.contact), phone: safe(x.phone), note: safe(x.note) }));
-  d.sales = sa.sort((a, b) => a.created_at.localeCompare(b.created_at)).map(x => ({ id: x.id, date: day(x.created_at), time: hm(x.created_at), operator: who(x.cashier_id), customerName: d.customers.find(c => c.id === x.customer_id)?.name || 'Pelanggan Umum', subtotal: +x.subtotal, discountTotal: +x.discount, total: +x.total, hpp: +x.hpp, method: x.method, paid: +x.paid, change: +x.change, items: x.sale_items.map(i => ({ productId: i.product_id, name: safe(i.name), qty: i.qty, price: +i.price, buyPrice: +i.buy_price })) }));
+  d.sales = sa.sort((a, b) => a.created_at.localeCompare(b.created_at)).map(x => ({ id: x.id, date: day(x.created_at), time: hm(x.created_at), operator: who(x.cashier_id), customerName: d.customers.find(c => c.id === x.customer_id)?.name || 'Pelanggan Umum', subtotal: +x.subtotal, discountTotal: +x.discount, total: +x.total, hpp: +x.hpp, method: x.method, paid: +x.paid, change: +x.change, refunded: +(x.refunded || 0), items: x.sale_items.sort((a, b) => a.id - b.id).map(i => ({ itemId: i.id, returned: i.returned || 0, productId: i.product_id, name: safe(i.name), qty: i.qty, price: +i.price, buyPrice: +i.buy_price })) }));
   d.receivables = de.filter(x => x.kind === 'piutang').map(x => { const paid = x.debt_payments.reduce((n, p) => n + +p.amount, 0); return { id: x.id, date: day(x.created_at), dueDate: x.due_date, refId: x.ref_id, customerName: safe(x.party_name), total: +x.total, paid, status: calcDebtStatus(+x.total, paid), note: safe(x.note), payments: x.debt_payments.map(p => ({ date: day(p.created_at), amount: +p.amount, method: safe(p.method), note: '' })) }; });
   const pname = id => d.products.find(p => p.id === id)?.name || '-';
-  d.purchases = bu.map(x => ({ id: x.id, date: day(x.created_at), supplierName: safe(x.supplier_name), itemName: pname(x.product_id), qty: x.qty, price: +x.price, total: x.qty * x.price, method: x.method }));
+  d.purchases = bu.map(x => ({ id: x.id, date: day(x.created_at), supplierName: safe(x.supplier_name), itemName: pname(x.product_id), qty: x.qty, price: +x.price, returned: x.returned || 0, total: (x.qty - (x.returned || 0)) * x.price, method: x.method }));
   d.stockHistory = sh.sort((a, b) => b.id - a.id).map(x => ({ id: x.id, date: day(x.created_at), productName: pname(x.product_id), type: x.qty > 0 ? 'in' : 'out', qty: Math.abs(x.qty), note: safe(x.note) }));
   d.debts = de.filter(x => x.kind === 'hutang').map(x => { const paid = x.debt_payments.reduce((n, p) => n + +p.amount, 0); return { id: x.id, date: day(x.created_at), dueDate: x.due_date, refId: x.ref_id, supplierName: safe(x.party_name), total: +x.total, paid, status: calcDebtStatus(+x.total, paid), note: safe(x.note), payments: x.debt_payments.map(p => ({ date: day(p.created_at), amount: +p.amount, method: safe(p.method), note: '' })) }; });
   d.voidedSales = d.sales.filter(s => sa.find(x => x.id === s.id).voided).map(s => ({ ...s, voided: true }));
   d.sales = d.sales.filter(s => !d.voidedSales.some(v => v.id === s.id));
-  d.cashflows = cf.sort((a, b) => b.created_at.localeCompare(a.created_at)).map(x => ({ id: x.id, date: day(x.created_at), type: x.type, category: safe(x.category), note: safe(x.note), amount: +x.amount, operator: '-' }));
+  d.cashflows = cf.sort((a, b) => b.created_at.localeCompare(a.created_at)).map(x => ({ id: x.id, date: day(x.created_at), type: x.type, category: safe(x.category), note: safe(x.note), amount: +x.amount, operator: x.user_id ? who(x.user_id) : '-' }));
+  const newest = list => list.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  d.salesReturns = newest(sr).map(x => ({ id: x.id, date: day(x.created_at), refId: x.sale_id, itemName: safe(x.name), qty: x.qty, amount: +x.amount }));
+  d.purchaseReturns = newest(br).map(x => ({ id: x.id, date: day(x.created_at), refId: x.purchase_id, supplierName: safe(x.supplier_name), itemName: safe(x.name), qty: x.qty, amount: +x.amount }));
+  d.closings = newest(cl).map(x => ({ date: day(x.created_at), time: hm(x.created_at), operator: who(x.user_id), expected: +x.expected, actual: +x.actual, diff: +x.diff, note: safe(x.note) }));
+  const now = day(Date.now());
+  d.discounts = pm.filter(x => x.active !== false && !x.product_id && (!x.start_date || x.start_date <= now) && (!x.end_date || x.end_date >= now))
+    .map(x => ({ id: x.id, name: safe(x.name), type: x.type === 'percent' ? 'percent' : 'nominal', value: +x.value, minPurchase: +x.min_purchase || 0 }));
+  d.operators = mem.map(m => ({ id: m.user_id, name: safe(m.name), role: safe(m.role) }));
   d.cashbox.balance = d.cashflows.reduce((n, x) => n + (x.type === 'in' ? x.amount : -x.amount), 0);
   // Arsip dipisah paling akhir agar nama barang di riwayat tetap muncul
   d.archived = d.products.filter(p => p.archived);
@@ -2427,6 +2438,7 @@ async function enter() {
     await run(sb.rpc('create_store', { p_name: user.user_metadata?.store || 'KasirPintar Mart', p_owner: user.user_metadata?.name || user.user_metadata?.full_name || 'Admin' }));
     m = (await run(sb.from('members').select('*').eq('user_id', user.id)))[0];
   }
+  if (m.role === 'nonaktif') { toast('Akun Anda dinonaktifkan. Hubungi admin.', 'err'); return sb.auth.signOut(); }
   store = m.store_id;
   await load();
   loginAs({ id: user.id, name: safe(m.name), username: safe(m.name), role: m.role, status: 'Aktif', permissions: defaultPermissions(m.role) });
@@ -2541,13 +2553,75 @@ submitDebtPayment = (e, kind, id) => { e.preventDefault(); act(sb.rpc('pay_debt'
 doVoid = id => act(sb.rpc('void_sale', { p_store: store, p_sale: id }), 'Transaksi dibatalkan');
 saveCashflow = (e, id) => {
   e.preventDefault();
-  if (id) return toast('Ubah arus kas belum didukung', 'warn');
-  act(sb.from('cashflows').insert({ store_id: store, created_at: new Date($('cf-date').value + 'T12:00:00').toISOString(), type: $('cf-type').value, category: text('cf-cat'), amount: num('cf-amt'), note: text('cf-note') }), 'Arus kas disimpan');
+  if (AUTO_CATS.includes(text('cf-cat'))) return toast('Kategori itu dipakai sistem. Gunakan nama lain.', 'warn');
+  const row = { type: $('cf-type').value, category: text('cf-cat'), amount: num('cf-amt'), note: text('cf-note') };
+  const date = $('cf-date').value, old = id && DB.cashflows.find(c => c.id === id);
+  if (!old || old.date !== date) row.created_at = new Date(date + 'T12:00:00').toISOString(); // jam asli dipertahankan
+  act(id ? sb.from('cashflows').update(row).eq('id', id).select().single() : sb.from('cashflows').insert({ ...row, store_id: store }), 'Arus kas disimpan');
 };
+delCashflow = id => act(remove('cashflows', id), 'Catatan dihapus');
 saveStore = () => act(sb.from('stores').update({ name: val('st-name'), address: val('st-addr'), phone: val('st-phone') }).eq('id', store).select().single(), 'Data toko disimpan');
 
-const notYet = e => { e?.preventDefault?.(); toast('Fitur ini belum tersambung ke database', 'warn'); };
-confirmDeleteDebt = saveReturn = addCash = savePromo = delPromo = saveBuyReturn = saveClosing = restoreData = delCashflow = saveOp = delOp = notYet;
+// ID yang sama dipakai saat mencoba ulang, agar retur tidak tercatat dua kali
+const retry = {};
+const sameId = args => { const key = JSON.stringify(args); if (retry.key !== key) Object.assign(retry, { key, id: crypto.randomUUID() }); return retry.id; };
+const once = (name, args, msg) => act({ then: (ok, no) => sb.rpc(name, { p_id: sameId([name, args]), ...args }).then(r => { if (!r.error) retry.key = null; return r; }).then(ok, no) }, msg);
+
+saveReturn = (e, id) => {
+  e.preventDefault();
+  const s = DB.sales.find(x => x.id === id); if (!s) return;
+  const items = [];
+  for (const [n, i] of s.items.entries()) {
+    const raw = $('rt-' + n)?.value, q = Number(raw || 0);
+    if (!q) continue;
+    if (!Number.isInteger(q) || q < 0 || q > i.qty - i.returned) return toast('Jumlah retur tidak valid', 'warn');
+    items.push({ item_id: i.itemId, qty: q });
+  }
+  if (!items.length) return toast('Isi jumlah retur dulu', 'warn');
+  once('return_items', { p_store: store, p_sale: id, p_items: items }, 'Retur disimpan. Cek Arus Kas untuk uang yang dikembalikan.');
+};
+saveBuyReturn = () => once('return_purchase', { p_store: store, p_purchase: val('br-id'), p_qty: parseInt(val('br-qty'), 10) || 0 }, 'Retur pembelian disimpan');
+
+saveClosing = async () => {
+  if (busy) return;
+  const modal = num('tk-modal'), actual = num('tk-real'), note = text('tk-note');
+  busy = true;
+  try {
+    // Ambil data terbaru dulu supaya penjualan dari perangkat lain ikut terhitung
+    await load();
+    const { inn, out } = cashToday(), expected = modal + inn - out;
+    await run(sb.from('closings').insert({ store_id: store, modal, expected, actual, diff: actual - expected, note }));
+    await load(); playBeep('ok'); toast('Tutup kasir disimpan'); navigateTo('closing');
+  } catch (e) { fail(e); } finally { busy = false; }
+};
+
+savePromo = () => {
+  const type = val('pm-type'), value = Number(val('pm-val'));
+  if (type === 'percent' && value > 100) return toast('Persen maksimal 100', 'warn');
+  act(sb.from('promos').insert({ store_id: store, name: text('pm-name'), type, value, min_purchase: num('pm-min'), active: true }), 'Promo disimpan');
+};
+delPromo = id => act(remove('promos', id), 'Promo dihapus');
+doDeleteDebt = (kind, id) => act(sb.rpc('delete_debt', { p_store: store, p_debt: id }), 'Data dihapus');
+
+// --- Operator ---
+const ROLES = { admin: 'Admin', kasir: 'Kasir', gudang: 'Gudang', nonaktif: 'Nonaktif' };
+renderOperators = el => {
+  el.innerHTML = `<div class="page-scroll"><div class="toolbar"><strong>Manajemen Operator (${DB.operators.length})</strong><button class="btn btn-primary" onclick="openOpModal()">+ Tambah Operator</button></div>${tableCard(['Nama', 'Peran', 'Aksi'],
+    DB.operators.map(o => `<tr><td style="font-weight:600;">${escH(o.name)}</td><td><span class="badge ${o.role === 'nonaktif' ? 'badge-red' : 'badge-indigo'}">${ROLES[o.role] || escH(o.role)}</span></td><td><button class="btn btn-amber-soft btn-sm" onclick="openOpModal('${o.id}')">Edit</button>${o.id === currentUser.id ? '' : ` <button class="btn btn-rose-soft btn-sm" onclick="delOp('${o.id}')">Hapus</button>`}</td></tr>`).join(''))}</div>`;
+};
+openOpModal = id => {
+  const o = id ? DB.operators.find(x => x.id === id) : { name: '', role: 'kasir' }; if (!o) return;
+  const roles = Object.entries(ROLES).filter(([k]) => id || k !== 'nonaktif');
+  openModal(id ? 'Edit Operator' : 'Tambah Operator', formWrap(`saveOp(event,'${id || ''}')`,
+    (id ? '' : '<div style="font-size:12px;color:#64748b;">Minta karyawan membuka aplikasi, pilih Daftar akun baru (nama toko dikosongkan), konfirmasi email, lalu masukkan emailnya di sini.</div>' + field('Email karyawan', '<input id="op-em" type="email" class="input" required>'))
+    + field('Nama', `<input id="op-nm" class="input" required value="${escH(o.name)}">`)
+    + field('Peran', `<select id="op-rl" class="select">${roles.map(([k, v]) => `<option value="${k}" ${o.role === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`), 'Simpan Operator'), 420);
+};
+saveOp = (e, id) => {
+  const args = { p_store: store, p_name: text('op-nm'), p_role: val('op-rl') };
+  act(id ? sb.rpc('set_member', { ...args, p_user: id }) : sb.rpc('add_member', { ...args, p_email: text('op-em') }), 'Operator disimpan');
+};
+delOp = id => act(sb.rpc('remove_member', { p_store: store, p_user: id }), 'Operator dihapus');
 
 savePassword = async () => {
   try {
@@ -2613,7 +2687,12 @@ reg.onsubmit = async e => {
   } catch (err) { say('Gagal mendaftar: ' + err.message); }
   finally { btn.disabled = false; }
 };
-setInterval(() => { if (store && !busy) load().catch(() => {}); }, 30000);
+setInterval(async () => {
+  if (!store || busy) return;
+  const { data } = await sb.from('members').select('role').eq('user_id', currentUser.id);
+  if (data && (!data[0] || data[0].role === 'nonaktif')) { logout(); return toast('Akses Anda dicabut oleh admin', 'err'); }
+  load().catch(() => {});
+}, 30000);
 })();
 </script>
 <script>
