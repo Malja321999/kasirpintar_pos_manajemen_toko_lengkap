@@ -154,6 +154,7 @@
         }
         .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
         .nav-btn.active { background: var(--primary); color: #fff; font-weight: 600; }
+        .nav-icon { width: 18px; height: 18px; flex-shrink: 0; }
         .sidebar-foot {
             flex-shrink: 0; padding: 12px 14px;
             border-top: 1px solid rgba(255,255,255,0.08);
@@ -1209,7 +1210,7 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
 
         const NAV_GROUPS = [
             { title: 'Utama', items: [
-                { id: 'dashboard', label: 'Dashboard & Grafik', perm: null },
+                { id: 'dashboard', label: 'Dashboard & Grafik', perm: 'report' },
                 { id: 'pos', label: 'Kasir / Etalase', perm: 'pos' },
                 { id: 'history', label: 'Riwayat Penjualan', perm: 'pos' },
                 { id: 'cashflow', label: 'Arus Kas', perm: 'cashflow' },
@@ -1243,11 +1244,36 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
                 { id: 'settings', label: 'Pengaturan', perm: null }
             ]}
         ];
+        // Ikon menu: SVG tertanam agar tetap muncul saat offline
+        const NAV_ICONS = {
+            dashboard: '<path d="M3 3v18h18"/><path d="M8 17v-5M13 17V7M18 17v-8"/>',
+            pos: '<path d="M3 9l1.5-5h15L21 9M5 9v11h14V9M3 9h18M9 20v-6h6v6"/>',
+            history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+            cashflow: '<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>',
+            closing: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+            rsell: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/>',
+            buy: '<path d="M2 6h11v11H2zM13 10h5l3 3v4h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+            rbuy: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h4"/>',
+            discount: '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+            product: '<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',
+            category: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+            stock: '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/>',
+            hutang: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+            piutang: '<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15v14H5a2 2 0 0 1-2-2V5"/><path d="M16 14h.01"/>',
+            reportday: '<path d="M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8"/>',
+            reportmonth: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+            reportyear: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+            reportbalance: '<path d="M12 3v18M7 21h10M4 7h16M4 7l-2 7h6L6 7M18 7l-2 7h6l-2-7"/>',
+            customer: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a7 7 0 0 1 4 7"/>',
+            supplier: '<path d="M3 21V9l6 4V9l6 4V3h6v18zM7 17h2M13 17h2"/>',
+            operator: '<circle cx="10" cy="8" r="4"/><path d="M2 21a8 8 0 0 1 12-7M15 18l2 2 5-5"/>',
+            settings: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'
+        };
         function renderSidebar() {
             document.getElementById('sidebar-nav').innerHTML = NAV_GROUPS.map(g => {
                 const items = g.items.filter(i => !i.perm || hasPerm(i.perm));
                 if (!items.length) return '';
-                return `<div><div class="nav-group-title">${g.title}</div>${items.map(i => `<button class="nav-btn ${currentRoute === i.id ? 'active' : ''}" data-route="${i.id}" onclick="navigateTo('${i.id}')">${i.label}</button>`).join('')}</div>`;
+                return `<div><div class="nav-group-title">${g.title}</div>${items.map(i => `<button class="nav-btn ${currentRoute === i.id ? 'active' : ''}" data-route="${i.id}" onclick="navigateTo('${i.id}')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[i.id] || ''}</svg><span>${i.label}</span></button>`).join('')}</div>`;
             }).join('');
         }
         function navigateTo(route) {
@@ -1262,7 +1288,7 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
                 case 'history': renderHistory(el); break;
                 case 'closing': renderClosing(el); break;
                 case 'settings': renderSettings(el); break;
-                case 'dashboard': renderDashboard(el); break;
+                case 'dashboard': if (hasPerm('report')) renderDashboard(el); else navigateTo(hasPerm('pos') ? 'pos' : 'product'); break;
                 case 'cashflow': renderCashflow(el); break;
                 case 'rsell': renderSalesReturn(el); break;
                 case 'buy': renderPurchases(el); break;
@@ -1992,29 +2018,42 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
 
         let scanStream = null;
         function stopScanner() { if (scanStream) scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+        function onScan(code) {
+            const p = DB.products.find(x => x.barcode === code);
+            closeModal();
+            const old = !p && (DB.archived || []).find(x => x.barcode === code);
+            if (p) { addCart(p.id); toast(`${p.name} masuk keranjang`); } else if (old) toast(`${old.name} sudah diarsipkan, tidak bisa dijual`, 'err'); else toast(`Barcode ${code} belum terdaftar`, 'warn');
+        }
+        function loadZXing() {
+            if (window.ZXingBrowser) return Promise.resolve();
+            return new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js'; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('gagal memuat')); }; document.head.appendChild(s); });
+        }
         async function openScanner() {
-            if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) { toast('Scan kamera tidak didukung di browser ini', 'warn'); return; }
+            if (!navigator.mediaDevices?.getUserMedia) { toast('Scan kamera tidak didukung di browser ini', 'warn'); return; }
+            const native = 'BarcodeDetector' in window;
             try {
                 stopScanner();
-                scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                if (!native) await loadZXing();
+                const stream = scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
                 openModal('Scan Barcode', '<video id="scan-video" autoplay playsinline muted style="width:100%;border-radius:10px;background:#000;"></video><p style="font-size:12px;color:#64748b;margin-top:8px;">Arahkan kamera ke barcode.</p>', 420);
-                const video = document.getElementById('scan-video'); video.srcObject = scanStream;
-                const detector = new BarcodeDetector();
+                const video = document.getElementById('scan-video'); video.srcObject = stream;
+                const detector = native ? new BarcodeDetector() : new ZXingBrowser.BrowserMultiFormatReader();
+                const canvas = document.createElement('canvas');
+                const read = async () => {
+                    if (native) return (await detector.detect(video))[0]?.rawValue;
+                    if (!video.videoWidth) return;
+                    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+                    canvas.getContext('2d').drawImage(video, 0, 0);
+                    return detector.decodeFromCanvas(canvas).getText();
+                };
                 const loop = async () => {
-                    if (!scanStream || !video.isConnected) { stopScanner(); return; }
-                    const found = await detector.detect(video).catch(() => []);
-                    if (!scanStream) return;
-                    if (found.length) {
-                        const code = found[0].rawValue, p = DB.products.find(x => x.barcode === code);
-                        closeModal();
-                        const old = !p && (DB.archived || []).find(x => x.barcode === code);
-                        if (p) { addCart(p.id); toast(`${p.name} masuk keranjang`); } else if (old) toast(`${old.name} sudah diarsipkan, tidak bisa dijual`, 'err'); else toast(`Barcode ${code} belum terdaftar`, 'warn');
-                        return;
-                    }
-                    setTimeout(loop, 250);
+                    if (scanStream !== stream || !video.isConnected) return;
+                    const code = await read().catch(() => null);
+                    if (scanStream !== stream) return;
+                    if (code) onScan(code); else setTimeout(loop, 250);
                 };
                 loop();
-            } catch (e) { stopScanner(); toast('Kamera tidak bisa dibuka di tampilan ini', 'warn'); }
+            } catch (e) { stopScanner(); toast('Kamera tidak bisa dibuka. Periksa izin kamera dan internet.', 'warn'); }
         }
 
         function waLink(s) {
@@ -2354,7 +2393,54 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
 <script>
 (() => {
 const sb = supabase.createClient('https://udelikxtfrfyxcnqvttw.supabase.co', 'sb_publishable_V5iO_6i1LyvIt95qFBQsaQ_tLocb1Fp');
-let store = null, pending = null, busy = false;
+let store = null, pending = null, busy = false, offline = false, syncing = false, syncNow = async () => {};
+const CACHE_KEY = 'kp-cache', QUEUE_KEY = 'kp-antrean';
+const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+const queue = () => read(QUEUE_KEY, []);
+const setQueue = q => localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+const mine = x => x.args.p_store === store && x.uid === currentUser?.id;
+const isNet = e => !navigator.onLine || /fetch|network|load failed|timeout/i.test(String(e?.message || e));
+const timed = q => Promise.race([q, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 10000))]);
+let who0 = null; // data login untuk dibuka saat offline
+function saveCache() {
+  if (!who0) return;
+  // Riwayat dipangkas agar muat di penyimpanan perangkat
+  const db = { ...DB, sales: DB.sales.slice(-150), voidedSales: [], cashflows: DB.cashflows.slice(0, 300), stockHistory: DB.stockHistory.slice(0, 100), purchases: DB.purchases.slice(-100) };
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ...who0, store, db })); } catch (e) {}
+}
+function applySale(sale) {
+  if (DB.sales.some(s => s.id === sale.id)) return;
+  sale.items.forEach(i => { const p = DB.products.find(x => x.id === i.productId); if (p) p.stock -= i.qty * (i.unit || 1); });
+  DB.sales.push(sale);
+  DB.cashflows.unshift({ id: 'antre-' + sale.id, date: sale.date, type: 'in', category: 'Penjualan', note: `Penjualan ${sale.method} ${sale.id}`, amount: sale.total, operator: sale.operator });
+  if (sale.method === 'Transfer') DB.cashbox.bank = (DB.cashbox.bank || 0) + sale.total; else DB.cashbox.balance += sale.total;
+}
+function applyQueue() { queue().filter(x => x.args.p_store === store).forEach(x => applySale(structuredClone(x.sale))); }
+// Simpan penjualan di perangkat; dikirim otomatis saat internet kembali
+function sellOffline(id, args) {
+  if (args.p_method === 'Tempo' || args.p_method === 'Campuran') return toast('Penjualan tempo dan campuran butuh internet', 'err');
+  if (!crypto.randomUUID) return;
+  const { sub, disc, total } = cartTotals();
+  if (args.p_method === 'Tunai' && args.p_paid < total) return toast('Uang tunai kurang!', 'err');
+  const items = cart.map(i => ({ itemId: null, returned: 0, unit: i.unit || 1, productId: i.productId, name: i.name, qty: i.qty, price: i.price, buyPrice: i.buyPrice }));
+  const now = new Date(), paid = args.p_method === 'Tunai' ? args.p_paid : total;
+  const sale = { id, date: day(now), time: hm(now), operator: currentUser.name, customerName: DB.customers.find(c => c.id === args.p_customer)?.name || 'Pelanggan Umum', items, subtotal: sub, discountTotal: Math.min(disc, sub), total, hpp: items.reduce((n, i) => n + i.buyPrice * i.qty, 0), refunded: 0, method: args.p_method, paid, change: paid - total };
+  const send = { p_id: id, p_store: store, p_items: items.map(i => ({ product_id: i.productId, qty: i.qty, unit: i.unit, price: i.price })), p_method: args.p_method, p_paid: paid, p_discount: sale.discountTotal, p_customer: args.p_customer, p_time: now.toISOString() };
+  try { setQueue([...queue(), { uid: currentUser.id, args: send, sale }]); }
+  catch (e) { return toast('Penyimpanan perangkat penuh, transaksi tidak disimpan', 'err'); }
+  offline = true; applySale(sale); saveCache();
+  pending = null; cart = []; posDiscVal = 0; closeModal(); refreshCart();
+  if (currentRoute === 'pos') renderPOS($('content-area'));
+  toast('Disimpan di perangkat. Dikirim saat internet kembali.'); showReceipt(id);
+}
+function enterOffline() {
+  const c = read(CACHE_KEY, null); if (!c) return false;
+  store = c.store; offline = true; who0 = { user: c.user };
+  DB = Object.assign(empty(), c.db); applyQueue();
+  loginAs(c.user);
+  toast('Mode offline. Data terakhir yang tersimpan dipakai.', 'warn');
+  return true;
+}
 const safe = v => String(v ?? '').replace(/[<>"'`\\]/g, '');
 const $ = id => document.getElementById(id);
 const day = t => { const d = new Date(t); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -2386,15 +2472,15 @@ async function load() {
   const d = empty(), who = id => safe(mem.find(m => m.user_id === id)?.name || 'kasir');
   Object.assign(d, { storeName: safe(s.name), storeAddress: safe(s.address), storePhone: safe(s.phone) });
   d.categories = cat.map(c => ({ id: c.id, name: safe(c.name) }));
-  d.products = pr.map(p => ({ id: p.id, barcode: safe(p.barcode), categoryId: p.category_id, name: safe(p.name), buyPrice: +p.buy_price, sellPrice: +p.sell_price, wholesalePrice: +p.wholesale_price, memberPrice: +p.member_price, stock: p.stock, minStock: p.min_stock, packName: safe(p.pack_name), packSize: p.pack_size, archived: !!p.archived }));
+  d.products = pr.map(p => ({ id: p.id, barcode: safe(p.barcode), categoryId: p.category_id, name: safe(p.name), buyPrice: +p.buy_price, sellPrice: +p.sell_price, wholesalePrice: +p.wholesale_price, memberPrice: +p.member_price, stock: p.stock, minStock: p.min_stock, packPrice: +(p.pack_price || 0), packName: safe(p.pack_name), packSize: p.pack_size, archived: !!p.archived }));
   d.customers = [{ id: null, name: 'Pelanggan Umum', phone: '-', address: '-', category: 'Umum' }, ...cu.map(c => ({ id: c.id, name: safe(c.name), phone: safe(c.phone), address: safe(c.address), category: safe(c.category) }))];
   d.suppliers = su.map(x => ({ id: x.id, name: safe(x.name), contact: safe(x.contact), phone: safe(x.phone), note: safe(x.note) }));
-  d.sales = sa.sort((a, b) => a.created_at.localeCompare(b.created_at)).map(x => ({ id: x.id, date: day(x.created_at), time: hm(x.created_at), operator: who(x.cashier_id), customerName: d.customers.find(c => c.id === x.customer_id)?.name || 'Pelanggan Umum', subtotal: +x.subtotal, discountTotal: +x.discount, total: +x.total, hpp: +x.hpp, method: x.method, paid: +x.paid, change: +x.change, refunded: +(x.refunded || 0), items: x.sale_items.sort((a, b) => a.id - b.id).map(i => ({ itemId: i.id, returned: i.returned || 0, productId: i.product_id, name: safe(i.name), qty: i.qty, price: +i.price, buyPrice: +i.buy_price })) }));
-  d.receivables = de.filter(x => x.kind === 'piutang').map(x => { const paid = x.debt_payments.reduce((n, p) => n + +p.amount, 0); return { id: x.id, date: day(x.created_at), dueDate: x.due_date, refId: x.ref_id, customerName: safe(x.party_name), total: +x.total, paid, status: calcDebtStatus(+x.total, paid), note: safe(x.note), payments: x.debt_payments.map(p => ({ date: day(p.created_at), amount: +p.amount, method: safe(p.method), note: '' })) }; });
+  d.sales = sa.sort((a, b) => a.created_at.localeCompare(b.created_at)).map(x => ({ id: x.id, date: day(x.created_at), time: hm(x.created_at), operator: who(x.cashier_id), customerName: d.customers.find(c => c.id === x.customer_id)?.name || 'Pelanggan Umum', subtotal: +x.subtotal, discountTotal: +x.discount, total: +x.total, hpp: +x.hpp, method: x.method, paid: +x.paid, change: +x.change, transfer: +(x.transfer || 0), refunded: +(x.refunded || 0), items: x.sale_items.sort((a, b) => a.id - b.id).map(i => ({ itemId: i.id, returned: i.returned || 0, unit: i.unit_size || 1, productId: i.product_id, name: safe(i.name), qty: i.qty, price: +i.price, buyPrice: +i.buy_price })) }));
+  d.receivables = de.filter(x => x.kind === 'piutang').map(x => { const paid = x.debt_payments.reduce((n, p) => n + +p.amount, 0); return { id: x.id, date: day(x.created_at), dueDate: x.due_date, refId: x.ref_id, customerName: safe(x.party_name), total: +x.total, paid, status: calcDebtStatus(+x.total, paid), note: safe(x.note), payments: x.debt_payments.map(p => ({ date: day(p.created_at), amount: +p.amount, method: safe(p.method), note: safe(p.note) })) }; });
   const pname = id => d.products.find(p => p.id === id)?.name || '-';
   d.purchases = bu.map(x => ({ id: x.id, date: day(x.created_at), supplierName: safe(x.supplier_name), itemName: pname(x.product_id), qty: x.qty, price: +x.price, returned: x.returned || 0, total: (x.qty - (x.returned || 0)) * x.price, method: x.method }));
   d.stockHistory = sh.sort((a, b) => b.id - a.id).map(x => ({ id: x.id, date: day(x.created_at), productName: pname(x.product_id), type: x.qty > 0 ? 'in' : 'out', qty: Math.abs(x.qty), note: safe(x.note) }));
-  d.debts = de.filter(x => x.kind === 'hutang').map(x => { const paid = x.debt_payments.reduce((n, p) => n + +p.amount, 0); return { id: x.id, date: day(x.created_at), dueDate: x.due_date, refId: x.ref_id, supplierName: safe(x.party_name), total: +x.total, paid, status: calcDebtStatus(+x.total, paid), note: safe(x.note), payments: x.debt_payments.map(p => ({ date: day(p.created_at), amount: +p.amount, method: safe(p.method), note: '' })) }; });
+  d.debts = de.filter(x => x.kind === 'hutang').map(x => { const paid = x.debt_payments.reduce((n, p) => n + +p.amount, 0); return { id: x.id, date: day(x.created_at), dueDate: x.due_date, refId: x.ref_id, supplierName: safe(x.party_name), total: +x.total, paid, status: calcDebtStatus(+x.total, paid), note: safe(x.note), payments: x.debt_payments.map(p => ({ date: day(p.created_at), amount: +p.amount, method: safe(p.method), note: safe(p.note) })) }; });
   d.voidedSales = d.sales.filter(s => sa.find(x => x.id === s.id).voided).map(s => ({ ...s, voided: true }));
   d.sales = d.sales.filter(s => !d.voidedSales.some(v => v.id === s.id));
   d.cashflows = cf.sort((a, b) => b.created_at.localeCompare(a.created_at)).map(x => ({ id: x.id, date: day(x.created_at), type: x.type, category: safe(x.category), note: safe(x.note), amount: +x.amount, operator: x.user_id ? who(x.user_id) : '-' }));
@@ -2403,14 +2489,18 @@ async function load() {
   d.purchaseReturns = newest(br).map(x => ({ id: x.id, date: day(x.created_at), refId: x.purchase_id, supplierName: safe(x.supplier_name), itemName: safe(x.name), qty: x.qty, amount: +x.amount }));
   d.closings = newest(cl).map(x => ({ date: day(x.created_at), time: hm(x.created_at), operator: who(x.user_id), expected: +x.expected, actual: +x.actual, diff: +x.diff, note: safe(x.note) }));
   const now = day(Date.now());
-  d.discounts = pm.filter(x => x.active !== false && !x.product_id && (!x.start_date || x.start_date <= now) && (!x.end_date || x.end_date >= now))
-    .map(x => ({ id: x.id, name: safe(x.name), type: x.type === 'percent' ? 'percent' : 'nominal', value: +x.value, minPurchase: +x.min_purchase || 0 }));
+  d.promos = pm.filter(x => x.active !== false).map(x => ({ id: x.id, name: safe(x.name), type: x.type === 'percent' ? 'percent' : 'nominal', value: +x.value, minPurchase: +x.min_purchase || 0, productId: x.product_id, start: x.start_date, end: x.end_date }));
+  d.discounts = d.promos.filter(x => (!x.start || x.start <= now) && (!x.end || x.end >= now));
   d.operators = mem.map(m => ({ id: m.user_id, name: safe(m.name), role: safe(m.role) }));
   d.cashbox.balance = d.cashflows.reduce((n, x) => n + (x.type === 'in' ? x.amount : -x.amount), 0);
+  splitCash(d);
   // Arsip dipisah paling akhir agar nama barang di riwayat tetap muncul
   d.archived = d.products.filter(p => p.archived);
   d.products = d.products.filter(p => !p.archived);
   DB = d;
+  offline = false;
+  saveCache();
+  applyQueue();
   dropArchived();
   updateNotifBadge();
 }
@@ -2427,7 +2517,8 @@ function dropArchived() {
 }
 
 async function enter() {
-  const { data: { user } } = await sb.auth.getUser();
+  const { data: { user }, error } = await sb.auth.getUser();
+  if (!user) throw error || new Error('Sesi berakhir, silakan masuk lagi');
   let m = (await run(sb.from('members').select('*').eq('user_id', user.id)))[0];
   if (!m) {
     const belum = () => { sb.auth.signOut({ scope: 'local' }); toast('Akun belum terhubung ke toko. Minta admin menambahkan email Anda di menu Operator.', 'warn'); };
@@ -2439,7 +2530,10 @@ async function enter() {
   if (m.role === 'nonaktif') { toast('Akun Anda dinonaktifkan. Hubungi admin.', 'err'); return sb.auth.signOut({ scope: 'local' }); }
   store = m.store_id;
   await load();
-  loginAs({ id: user.id, name: safe(m.name), username: safe(m.name), role: m.role, status: 'Aktif', permissions: defaultPermissions(m.role) });
+  who0 = { user: { id: user.id, name: safe(m.name), username: safe(m.name), role: m.role, status: 'Aktif', permissions: defaultPermissions(m.role) } };
+  saveCache();
+  loginAs(who0.user);
+  syncNow();
 }
 warnDefaultPassword = () => {};
 handleLoginSubmit = async e => {
@@ -2458,6 +2552,8 @@ handleLoginSubmit = async e => {
 };
 const oldLogout = logout;
 logout = () => {
+  try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+  who0 = null; offline = false; $('net-pill')?.classList.add('hidden');
   sb.auth.signOut({ scope: 'local' }); store = null; cart = []; DB = empty();
   closeModal(); $('login-password').value = ''; $('login-password').type = 'password'; setEye(document.querySelector('#login-screen .pwd-toggle'), false);
   oldLogout();
@@ -2473,7 +2569,8 @@ const text = id => $(id).value.trim();
 const num = id => Number($(id)?.value) || 0;
 saveProd = (e, id) => {
   e.preventDefault();
-  const row = { barcode: text('pr-bc') || null, category_id: $('pr-cat').value || null, name: text('pr-nm'), buy_price: num('pr-buy'), sell_price: num('pr-sell'), min_stock: num('pr-min'), wholesale_price: num('pr-gro'), member_price: num('pr-mem'), pack_name: $('pr-pack')?.value || '', pack_size: num('pr-size') };
+  const row = { barcode: text('pr-bc') || null, category_id: $('pr-cat').value || null, name: text('pr-nm'), buy_price: num('pr-buy'), sell_price: num('pr-sell'), min_stock: num('pr-min'), wholesale_price: num('pr-gro'), member_price: num('pr-mem'), pack_name: $('pr-pack')?.value || '', pack_size: num('pr-size'), pack_price: num('pr-pprice') };
+  if (row.pack_price && !(row.pack_size > 1)) return toast('Isi per kemasan harus lebih dari 1', 'warn');
   if (!id) row.stock = num('pr-stk'); // stok produk lama tidak ditimpa agar penjualan kasir lain tidak hilang
   // Stok produk lama hanya disesuaikan kalau angkanya memang diubah, dan dicatat di Riwayat Stok
   const stk = $('pr-stk'), stockChanged = !!id && stk.value !== '' && stk.value !== stk.dataset.awal;
@@ -2530,21 +2627,29 @@ finishCheckout = async () => {
   const method = $('p-method')?.value || 'Tunai';
   if (promoInvalid()) return toast('Belanja belum memenuhi minimal promo', 'warn');
   const name = $('p-cus')?.value;
-  const args = { p_store: store, p_items: cart.map(i => ({ product_id: i.productId, qty: i.qty })), p_method: method, p_paid: method === 'Tempo' ? num('p-dp') : num('p-paid'), p_discount: cartTotals().disc, p_customer: DB.customers.find(c => c.name === name)?.id || null, p_due: $('p-due')?.value || null };
+  const args = { p_store: store, p_items: cart.map(i => ({ product_id: i.productId, qty: i.qty, unit: i.unit || 1 })), p_method: method, p_paid: method === 'Tempo' ? num('p-dp') : num('p-paid'), p_discount: cartTotals().disc, p_customer: DB.customers.find(c => c.name === name)?.id || null, p_due: $('p-due')?.value || null };
+  if (method === 'Campuran') {
+    const { total } = cartTotals(), tf = num('p-tr');
+    if (!(tf > 0 && tf < total)) return toast('Nominal transfer harus di antara 0 dan total', 'warn');
+    if (num('p-paid') < total - tf) return toast('Uang tunai kurang!', 'err');
+    args.p_transfer = tf;
+  }
   // ID yang sama dipakai saat mencoba ulang keranjang yang sama, agar tidak tercatat dua kali
   const key = JSON.stringify(args);
   if (pending?.key !== key) pending = { key, id: crypto.randomUUID() };
+  saveCartState();
+  if (!navigator.onLine) return sellOffline(pending.id, args);
   busy = true;
   try {
     // Produk bisa saja baru diarsipkan dari perangkat lain
-    const gone = await run(sb.from('products').select('id').eq('store_id', store).eq('archived', true).in('id', cart.map(i => i.productId)));
+    const gone = await timed(run(sb.from('products').select('id').eq('store_id', store).eq('archived', true).in('id', cart.map(i => i.productId))));
     if (gone.length) { await load(); if (currentRoute === 'pos') renderPOS($('content-area')); return; }
-    const id = await run(sb.rpc('create_sale', { p_id: pending.id, ...args }));
-    pending = null; cart = []; posDiscVal = 0;
-    await load(); refreshCart();
+    const id = await timed(run(sb.rpc('create_sale', { p_id: pending.id, ...args })));
+    pending = null; cart = []; posDiscVal = 0; saveCartState(); closeModal();
+    await load().catch(() => {}); refreshCart();
     if (currentRoute === 'pos') renderPOS($('content-area'));
     playBeep('ok'); toast('Transaksi berhasil!'); showReceipt(id);
-  } catch (e) { fail(e); } finally { busy = false; }
+  } catch (e) { if (isNet(e) && pending) sellOffline(pending.id, args); else fail(e); } finally { busy = false; }
 };
 
 let buyKey = null;
@@ -2595,6 +2700,7 @@ saveBuyReturn = () => once('return_purchase', { p_store: store, p_purchase: val(
 
 saveClosing = async () => {
   if (busy) return;
+  if (queue().some(x => x.args.p_store === store)) return toast('Masih ada transaksi belum terkirim. Sambungkan internet dulu.', 'warn');
   const modal = num('tk-modal'), actual = num('tk-real'), note = text('tk-note');
   busy = true;
   try {
@@ -2669,7 +2775,15 @@ button('Lupa password?', async () => {
 button('Daftar akun baru', () => { location.hash = 'daftar'; });
 button('Masuk dengan Google', () => run(sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back } })).catch(fail));
 // Lanjutkan sesi (setelah kembali dari Google, tautan email, atau muat ulang)
-sb.auth.getSession().then(({ data }) => { if (data.session && !store) return enter(); }).catch(fail);
+async function boot() {
+  if (!navigator.onLine && enterOffline()) return;
+  try {
+    const { data, error } = await timed(sb.auth.getSession());
+    if (data.session) { if (!store) await enter(); }
+    else if (error && isNet(error)) enterOffline();
+    else localStorage.removeItem(CACHE_KEY);
+  } catch (e) { if (!(isNet(e) && (store || enterOffline()))) fail(e); }
+}
 // Ikon mata buka/tutup untuk password
 const eye = open => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${open ? '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' : '<path d="M2 9c2.5 4 6 6 10 6s7.500-2 10-6M5 12.500 3.500 15M12 15v3M19 12.500l1.500 2.500"/>'}</svg>`;
 const setEye = (btn, show) => { btn.innerHTML = eye(show); btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Lihat password'); };
@@ -2698,12 +2812,410 @@ reg.onsubmit = async e => {
   } catch (err) { say('Gagal mendaftar: ' + err.message); }
   finally { btn.disabled = false; }
 };
+const formField = (label, html) => `<div class="form-group"><label class="form-label">${label}</label>${html}</div>`;
+
+// ====== Tanggal & catatan pembayaran ======
+submitDebtPayment = (e, kind, id) => { e.preventDefault(); act(sb.rpc('pay_debt_dated', { p_store: store, p_debt: id, p_amount: num('pd-amt'), p_method: val('pd-met'), p_date: val('pd-date'), p_note: text('pd-note') }), 'Pembayaran disimpan'); };
+
+// ====== Promo per produk & periode ======
+const promoBase = d => d.productId ? cart.filter(i => i.productId === d.productId).reduce((n, i) => n + i.price * i.qty, 0) : cartTotals().sub;
+const promoAmount = d => { const base = promoBase(d); return Math.round(d.type === 'percent' ? base * d.value / 100 : Math.min(d.value, base)); };
+const promoOk = d => cartTotals().sub >= d.minPurchase && promoBase(d) > 0;
+const chosen = () => DB.discounts.find(x => x.id === val('p-promo'));
+const setDiscount = d => {
+  if (!$('p-disc-val')) return;
+  if (d) promoUsed = true;
+  $('p-disc-type').value = 'nominal';
+  $('p-disc-val').value = d && promoOk(d) ? promoAmount(d) : 0;
+};
+const baseRecalc = recalcPay;
+recalcPay = () => { const d = chosen(); if (d) setDiscount(d); baseRecalc(); };
+applyPromo = id => {
+  const before = cartTotals().total, d = DB.discounts.find(x => x.id === id);
+  if (d && !promoOk(d)) { toast(cartTotals().sub < d.minPurchase ? `Minimal belanja ${fmtRp(d.minPurchase)}` : 'Produk promo belum ada di keranjang', 'warn'); $('p-promo').value = ''; }
+  setDiscount(chosen()); recalcPay();
+  const paid = $('p-paid');
+  if (paid && Number(paid.value) === before) { paid.value = cartTotals().total; recalcPay(); }
+};
+promoInvalid = () => { const d = chosen(); return !!d && !promoOk(d); };
+renderDiscounts = el => {
+  const admin = currentUser?.role === 'admin', now = day(Date.now());
+  const status = d => d.end && d.end < now ? '<span class="badge badge-red">Berakhir</span>' : d.start && d.start > now ? '<span class="badge badge-amber">Belum mulai</span>' : '<span class="badge badge-green">Aktif</span>';
+  el.innerHTML = `<div class="page-scroll"><div class="toolbar"><strong>Diskon & Promo</strong>${admin ? '<button class="btn btn-primary" onclick="openPromoModal()">+ Tambah Promo</button>' : ''}</div>${tableCard(['Nama', 'Potongan', 'Produk', 'Min. Belanja', 'Periode', 'Status', 'Aksi'],
+    DB.promos.map(d => `<tr><td>${escH(d.name)}</td><td><span class="badge badge-indigo">${promoText(d)}</span></td><td>${d.productId ? escH(DB.products.find(p => p.id === d.productId)?.name || '(diarsipkan)') : 'Semua'}</td><td>${fmtRp(d.minPurchase)}</td><td>${d.start ? fmtDate(d.start) : '-'} s/d ${d.end ? fmtDate(d.end) : '-'}</td><td>${status(d)}</td><td>${admin ? `<button class="btn btn-rose-soft btn-sm" onclick="delPromo('${d.id}')">Hapus</button>` : '-'}</td></tr>`).join(''))}</div>`;
+};
+openPromoModal = () => openModal('Tambah Promo', formWrap('savePromo()', formField('Nama', '<input id="pm-name" class="input" required>')
+  + formField('Berlaku untuk', `<select id="pm-prod" class="select"><option value="">Total belanja (semua produk)</option>${DB.products.map(p => `<option value="${p.id}">${escH(p.name)}</option>`).join('')}</select>`)
+  + formField('Jenis', '<select id="pm-type" class="select"><option value="percent">Persen (%)</option><option value="nominal">Rupiah (Rp)</option></select>')
+  + formField('Nilai', '<input id="pm-val" type="number" min="1" class="input" required>')
+  + formField('Minimal Total Belanja (Rp)', '<input id="pm-min" type="number" min="0" value="0" class="input" required>')
+  + `<div class="grid-2">${formField('Mulai (opsional)', '<input id="pm-start" type="date" class="input">')}${formField('Sampai (opsional)', '<input id="pm-end" type="date" class="input">')}</div>`, 'Simpan'), 400);
+savePromo = () => {
+  const type = val('pm-type'), value = Number(val('pm-val')), start = val('pm-start') || null, end = val('pm-end') || null;
+  if (type === 'percent' && value > 100) return toast('Persen maksimal 100', 'warn');
+  if (start && end && end < start) return toast('Tanggal akhir sebelum tanggal mulai', 'warn');
+  act(sb.from('promos').insert({ store_id: store, name: text('pm-name'), type, value, min_purchase: num('pm-min'), product_id: val('pm-prod') || null, start_date: start, end_date: end, active: true }), 'Promo disimpan');
+};
+
+// ====== Pulihkan data master yang hilang ======
+const baseSettings = renderSettings;
+renderSettings = el => {
+  baseSettings(el);
+  if (currentUser?.role !== 'admin') return;
+  el.querySelector('.page-scroll').insertAdjacentHTML('beforeend', `<div class="card card-pad" style="flex-shrink:0;"><strong>Pulihkan dari Cadangan</strong><div style="font-size:12px;color:#64748b;margin:6px 0;">Mengembalikan produk, kategori, pelanggan, dan pemasok yang terhapus. Data yang masih ada tidak diubah. Transaksi tidak ikut dipulihkan.</div><input type="file" accept=".json,application/json" class="input" onchange="restoreData(this)"></div>`);
+};
+restoreData = async input => {
+  const file = input.files[0]; input.value = ''; if (!file) return;
+  let b;
+  try { b = JSON.parse(await file.text()); if (!['products', 'categories', 'customers', 'suppliers'].every(k => Array.isArray(b[k]))) throw 0; }
+  catch (e) { return toast('File cadangan tidak valid', 'err'); }
+  const isId = v => /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(v || '');
+  const missing = (list, have) => list.filter(x => isId(x.id) && !have.some(y => y.id === x.id));
+  const prods = DB.products.concat(DB.archived || []);
+  const cat = missing(b.categories, DB.categories), cus = missing(b.customers, DB.customers), sup = missing(b.suppliers, DB.suppliers);
+  const pro = missing(b.products.concat(b.archived || []), prods);
+  const n = cat.length + cus.length + sup.length + pro.length;
+  if (!n) return toast('Tidak ada data yang hilang', 'warn');
+  askConfirm(`Kembalikan ${pro.length} produk, ${cat.length} kategori, ${cus.length} pelanggan, ${sup.length} pemasok?`, async () => {
+    const add = async (t, rows) => { if (rows.length) await run(sb.from(t).upsert(rows.map(r => ({ ...r, store_id: store })), { onConflict: 'id', ignoreDuplicates: true })); };
+    try {
+      await add('categories', cat.map(c => ({ id: c.id, name: c.name })));
+      const catIds = new Set(DB.categories.concat(cat).map(c => c.id));
+      await add('customers', cus.map(c => ({ id: c.id, name: c.name, phone: c.phone, address: c.address, category: c.category })));
+      await add('suppliers', sup.map(s => ({ id: s.id, name: s.name, contact: s.contact, phone: s.phone, note: s.note })));
+      await add('products', pro.map(p => ({ id: p.id, category_id: catIds.has(p.categoryId) ? p.categoryId : null, barcode: p.barcode || null, name: p.name, buy_price: p.buyPrice, sell_price: p.sellPrice, wholesale_price: p.wholesalePrice || 0, member_price: p.memberPrice || 0, stock: p.stock, min_stock: p.minStock, pack_name: p.packName || '', pack_size: p.packSize || 0, pack_price: p.packPrice || 0, archived: !!p.archived })));
+      await load(); toast(`${n} data dipulihkan`); navigateTo(currentRoute);
+    } catch (e) { fail(e); await load().catch(() => {}); }
+  }, 'Ya, Pulihkan', 'btn-primary');
+};
+
+// ====== Indikator offline & antrean ======
+const pill = document.createElement('button');
+pill.type = 'button'; pill.id = 'net-pill'; pill.className = 'btn hidden';
+pill.style.cssText = 'position:fixed;left:12px;bottom:74px;z-index:60;background:#b45309;color:#fff;box-shadow:var(--shadow-lg);';
+document.body.appendChild(pill);
+const showNet = () => {
+  const n = queue().filter(mine).length, off = !navigator.onLine || offline;
+  pill.textContent = [off ? 'Offline' : '', n ? `${n} transaksi belum terkirim` : ''].filter(Boolean).join(' • ');
+  pill.classList.toggle('hidden', !store || (!off && !n));
+};
+pill.onclick = () => {
+  const list = queue().filter(mine);
+  openModal('Belum Terkirim', (list.map(x => `<div class="rpt-row" style="gap:8px;"><div><strong>${fmtRp(x.sale.total)}</strong><div style="font-size:11px;color:#64748b;">${fmtDate(x.sale.date)} ${x.sale.time} • ${x.sale.items.map(i => `${escH(i.name)} × ${i.qty}`).join(', ')}</div>${x.error ? `<div style="font-size:11px;color:var(--rose);">${escH(x.error)}</div>` : ''}</div><button class="btn btn-indigo-soft btn-sm" onclick="showReceipt('${x.sale.id}')">Struk</button></div>`).join('') || '<p>Tidak ada antrean. Perangkat sedang offline.</p>') + '<button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="syncNow()">Kirim sekarang</button>', 420);
+};
+syncNow = async () => {
+  if (syncing || !store) return;
+  syncing = true;
+  let sent = 0;
+  try {
+    for (const item of queue().filter(mine)) {
+      const { error } = await timed(sb.rpc('create_sale_offline', item.args)).catch(e => ({ error: e }));
+      if (error && isNet(error)) break;
+      const q = queue(), n = q.findIndex(x => x.sale.id === item.sale.id);
+      if (n < 0) continue;
+      if (error) q[n].error = safe(error.message); else { q.splice(n, 1); sent++; }
+      setQueue(q);
+    }
+    if (navigator.onLine) await load().then(() => { if (sent) { toast(`${sent} transaksi offline terkirim`); if (currentRoute !== 'pos') navigateTo(currentRoute); else renderPOS($('content-area')); } });
+  } catch (e) {} finally { syncing = false; showNet(); }
+};
+window.syncNow = syncNow;
+let promoUsed = false;
+const basePay = openPaymentModal;
+openPaymentModal = () => { if (promoUsed) { posDiscVal = 0; posDiscType = 'nominal'; promoUsed = false; refreshCart(); } basePay(); };
+addEventListener('online', () => { showNet(); syncNow(); });
+addEventListener('offline', showNet);
+const baseReturn = openReturnModal, baseVoid = openVoidModal;
+const waiting = id => queue().some(x => x.sale.id === id) && (toast('Transaksi ini belum terkirim. Tunggu internet tersambung.', 'warn'), true);
+openReturnModal = id => { if (!waiting(id)) baseReturn(id); };
+openVoidModal = id => { if (!waiting(id)) baseVoid(id); };
+
+// ====== Saldo laci (tunai) dipisah dari rekening (Transfer/QRIS) ======
+// Dipanggil di load(). Pengembalian uang (retur/batal) dan arus kas manual dianggap tunai.
+function splitCash(d) {
+  const sum = a => a.reduce((n, x) => n + x.amount, 0);
+  const tf = list => sum(list.flatMap(x => x.payments || []).filter(p => p.method === 'Transfer'));
+  const bank = sum(d.cashflows.filter(c => c.type === 'in' && c.note.startsWith('Penjualan Transfer'))) + tf(d.receivables) - tf(d.debts);
+  d.cashbox.bank = bank;
+  d.cashbox.balance -= bank;
+};
+const baseDash = renderDashboard;
+renderDashboard = el => {
+  baseDash(el);
+  const sub = el.querySelector('.kpi-grid .kpi-card:last-child .kpi-sub');
+  if (sub) sub.textContent = `Tunai • Rekening ${fmtRp(DB.cashbox.bank || 0)}`;
+};
+const baseBalance = renderReportBalance;
+renderReportBalance = el => {
+  baseBalance(el);
+  const box = el.querySelector('#rpt-print'); if (!box) return;
+  const bank = DB.cashbox.bank || 0;
+  const total = box.querySelector('.rpt-section-head + .rpt-kpi-val');
+  total.textContent = fmtNum(Number(total.textContent.replace(/[^\d-]/g, '')) + bank);
+  box.insertAdjacentHTML('afterbegin', `<div class="rpt-row"><span>KAS LACI (tunai)</span><strong>${fmtNum(DB.cashbox.balance)}</strong></div><div class="rpt-row"><span>REKENING (Transfer/QRIS)</span><strong>${fmtNum(bank)}</strong></div>`);
+};
+expBal = () => {
+  const items = DB.products.concat(DB.archived || []), kas = DB.cashbox.balance, bank = DB.cashbox.bank || 0;
+  const stok = items.reduce((s, p) => s + p.buyPrice * p.stock, 0);
+  const piu = DB.receivables.reduce((s, r) => s + r.total - r.paid, 0), hut = DB.debts.reduce((s, d) => s + d.total - d.paid, 0);
+  exportCSV('laporan-saldo.csv', [['KAS LACI', kas], ['REKENING', bank], ['NILAI STOK', stok], ['PIUTANG', piu], ['HUTANG', hut], ['TOTAL SALDO', kas + bank + stok + piu - hut], [],
+    ['PIUTANG'], ...DB.receivables.filter(r => r.total > r.paid).map(r => [r.customerName, r.total - r.paid]), [],
+    ['HUTANG'], ...DB.debts.filter(d => d.total > d.paid).map(d => [d.supplierName, d.total - d.paid]), [],
+    ['STOK'], ['Barang', 'Stok', 'Harga Beli', 'Nilai'], ...items.map(p => [p.name, p.stock, p.buyPrice, p.stock * p.buyPrice])]);
+};
+
+// ====== Harga beli saat kulakan ======
+const baseBuyModal = openBuyModal, baseFill = fillBuyUnits;
+openBuyModal = () => {
+  baseBuyModal();
+  $('b-info').insertAdjacentHTML('beforebegin', formField('Harga beli per satuan eceran (Rp)', '<input id="b-price" type="number" min="0" step="any" class="input" required oninput="previewBuy()">'));
+  fillBuyUnits();
+};
+fillBuyUnits = () => {
+  const p = DB.products.find(x => x.id === val('b-prod'));
+  if (p && $('b-price')) $('b-price').value = p.buyPrice;
+  baseFill();
+};
+previewBuy = () => {
+  const pcs = (parseInt(val('b-qty'), 10) || 0) * (Number(val('b-unit')) || 1);
+  if ($('b-info')) $('b-info').textContent = `Stok masuk ${pcs} • Total ${fmtRp(pcs * num('b-price'))}`;
+};
+saveBuy = e => {
+  e.preventDefault();
+  const p = DB.products.find(x => x.id === val('b-prod')); if (!p) return;
+  const price = num('b-price'), old = p.buyPrice;
+  const args = { p_store: store, p_product: p.id, p_qty: (parseInt(val('b-qty'), 10) || 0) * (Number(val('b-unit')) || 1), p_method: val('b-met'), p_supplier: val('b-sup') };
+  const key = JSON.stringify([args, price]);
+  if (buyKey?.key !== key) buyKey = { key, id: crypto.randomUUID() };
+  const setPrice = v => run(sb.from('products').update({ buy_price: v }).eq('id', p.id).select().single());
+  const save = async () => {
+    if (price !== old) await setPrice(price);
+    const r = await sb.rpc('create_purchase', { p_id: buyKey.id, ...args });
+    if (!r.error) buyKey = null;
+    else if (price !== old && !isNet(r.error)) await setPrice(old).catch(() => {});
+    return r;
+  };
+  act({ then: (ok, no) => save().then(ok, no) }, 'Pembelian tersimpan');
+};
+
+// ====== Keranjang tersimpan di perangkat & tahan transaksi ======
+const cartKey = () => store && currentUser ? `kp-keranjang-${store}-${currentUser.id}` : null;
+const holdKey = () => `kp-tahan-${store}`;
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+function saveCartState() { const k = cartKey(); if (k) put(k, { cart, pending }); }
+const usable = items => (items || []).flatMap(i => {
+  const p = DB.products.find(x => x.id === i.productId);
+  const unit = i.unit > 1 && p && p.packSize === i.unit && p.packPrice > 0 ? i.unit : 1;
+  if (!p || p.stock < unit || (i.unit > 1 && unit === 1)) return [];
+  return [{ ...i, unit, price: unit > 1 ? p.packPrice : p.sellPrice, buyPrice: p.buyPrice * unit, qty: Math.min(i.qty, Math.floor(p.stock / unit)) }];
+});
+const baseBadge = updateCartBadge;
+updateCartBadge = () => { baseBadge(); saveCartState(); };
+const baseLoginAs = loginAs;
+loginAs = user => {
+  currentUser = user;
+  const saved = read(cartKey(), null);
+  if (saved) { cart = usable(saved.cart); pending = saved.pending || null; }
+  baseLoginAs(user);
+};
+holdCart = () => {
+  if (!cart.length) return toast('Keranjang kosong', 'warn');
+  const list = read(holdKey(), []);
+  const first = cart[0].name + (cart.length > 1 ? ` +${cart.length - 1} barang` : '');
+  if (!put(holdKey(), [...list, { id: Date.now(), time: nowTime(), label: first, cart }])) return toast('Penyimpanan perangkat penuh', 'err');
+  cart = []; pending = null; posDiscVal = 0; refreshCart(); renderPOS($('content-area'));
+  toast('Transaksi ditahan');
+};
+openHeld = () => {
+  const list = read(holdKey(), []);
+  openModal('Transaksi Ditahan', list.map(h => `<div class="rpt-row" style="gap:8px;"><div style="min-width:0;"><strong>${escH(h.label)}</strong><div style="font-size:11px;color:#64748b;">${escH(h.time)} • ${fmtRp(h.cart.reduce((n, i) => n + i.price * i.qty, 0))}</div></div><div class="toolbar-group"><button class="btn btn-emerald btn-sm" onclick="resumeHeld(${h.id})">Lanjutkan</button><button class="btn btn-rose-soft btn-sm" onclick="dropHeld(${h.id})">Hapus</button></div></div>`).join('') || '<p>Tidak ada transaksi ditahan.</p>', 420);
+};
+dropHeld = id => { put(holdKey(), read(holdKey(), []).filter(h => h.id !== id)); renderPOS($('content-area')); openHeld(); };
+resumeHeld = id => {
+  if (cart.length) return toast('Selesaikan atau tahan dulu keranjang sekarang', 'warn');
+  const h = read(holdKey(), []).find(x => x.id === id); if (!h) return;
+  cart = usable(h.cart); pending = null;
+  if (cart.length < h.cart.length || h.cart.some(i => cart.find(c => c.productId === i.productId && (c.unit || 1) === (i.unit || 1))?.qty < i.qty)) toast('Ada barang yang stoknya habis atau berkurang', 'warn');
+  put(holdKey(), read(holdKey(), []).filter(x => x.id !== id));
+  closeModal(); updateCartBadge(); renderPOS($('content-area'));
+};
+const basePOS = renderPOS;
+renderPOS = el => {
+  basePOS(el);
+  el.querySelector('.search-wrap').insertAdjacentHTML('afterend', `<div class="toolbar-group"><button type="button" class="btn btn-slate" onclick="holdCart()">Tahan</button><button type="button" class="btn btn-slate" onclick="openHeld()">Ditahan (${read(holdKey(), []).length})</button></div>`);
+};
+
+// ====== Impor produk dari CSV ======
+const parseCSV = text => {
+  text = text.replace(/^\uFEFF/, '').replace(/^sep=.\r?\n/i, '');
+  const head = text.split(/\r?\n/)[0], delim = [';', '\t', ','].find(d => head.includes(d)) || ',';
+  const rows = []; let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c !== '"') cell += c; else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+    else if (c === '"' && !cell) quoted = true;
+    else if (c === delim) { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  row.push(cell); rows.push(row);
+  return rows.filter(r => r.some(x => x.trim()));
+};
+// Terima 24000, 24.000 atau 24,000. Selain itu ditolak supaya harga tidak salah baca.
+const whole = v => { const t = String(v ?? '').replace(/rp|\s/gi, ''); if (!t) return 0; return /^(\d+|\d{1,3}([.,]\d{3})+)$/.test(t) ? Number(t.replace(/[.,]/g, '')) : NaN; };
+importTemplate = () => downloadText('contoh-impor-produk.csv', 'nama,barcode,kategori,harga_beli,harga_jual,stok,stok_min\nContoh Barang,8990001,Perlengkapan,2000,3500,10,5\n', 'text/csv;charset=utf-8;');
+importProducts = async input => {
+  const file = input.files[0]; input.value = ''; if (!file) return;
+  const [head, ...rows] = parseCSV(await file.text());
+  const col = name => (head || []).findIndex(h => h.trim().toLowerCase() === name);
+  if (col('nama') < 0 || col('harga_jual') < 0) return toast('Kolom nama dan harga_jual wajib ada', 'err');
+  const have = DB.products.concat(DB.archived || []);
+  const names = new Set(have.map(p => p.name.toLowerCase())), codes = new Set(have.map(p => p.barcode).filter(Boolean));
+  const good = [], skipped = [];
+  rows.forEach((r, n) => {
+    const get = k => (col(k) < 0 ? '' : String(r[col(k)] ?? '').trim());
+    const x = { name: safe(get('nama')), barcode: safe(get('barcode')), category: safe(get('kategori')), buy_price: whole(get('harga_beli')), sell_price: whole(get('harga_jual')), stock: whole(get('stok')), min_stock: whole(get('stok_min')) };
+    const why = !x.name ? 'nama kosong' : [x.buy_price, x.sell_price, x.stock, x.min_stock].some(Number.isNaN) ? 'angka tidak terbaca' : !x.sell_price ? 'harga jual kosong' : /e\+/i.test(x.barcode) ? 'barcode rusak oleh Excel' : names.has(x.name.toLowerCase()) ? 'nama sudah ada' : x.barcode && codes.has(x.barcode) ? 'barcode sudah ada' : '';
+    if (why) return skipped.push(`Baris ${n + 2}: ${why}`);
+    names.add(x.name.toLowerCase()); if (x.barcode) codes.add(x.barcode); good.push(x);
+  });
+  const notes = skipped.length ? `<div style="font-size:12px;margin-top:8px;max-height:140px;overflow:auto;">Dilewati ${skipped.length}:<br>${skipped.map(escH).join('<br>')}</div>` : '';
+  if (!good.length) return openModal('Tidak ada yang bisa diimpor', notes || '<p>File kosong.</p>', 400);
+  askConfirm(`Impor <strong>${good.length}</strong> produk baru?${notes}`, async () => {
+    try {
+      const cats = new Map(DB.categories.map(c => [c.name.toLowerCase(), c.id]));
+      for (const x of good) {
+        const k = x.category.toLowerCase();
+        if (k && !cats.has(k)) cats.set(k, (await run(sb.from('categories').insert({ store_id: store, name: x.category }).select().single())).id);
+      }
+      await run(sb.from('products').insert(good.map(({ category, barcode, ...x }) => ({ ...x, barcode: barcode || null, category_id: cats.get(category.toLowerCase()) || null, wholesale_price: 0, member_price: 0, pack_name: '', pack_size: 0, store_id: store }))));
+      await load(); toast(`${good.length} produk diimpor`); navigateTo('product');
+    } catch (e) { fail(e); await load().catch(() => {}); }
+  }, 'Ya, Impor', 'btn-primary');
+};
+const baseProducts = renderProducts;
+renderProducts = el => {
+  baseProducts(el);
+  el.querySelector('.page-scroll .toolbar')?.insertAdjacentHTML('afterend', '<div class="toolbar-group"><label class="btn btn-slate">Impor CSV<input type="file" accept=".csv,text/csv" hidden onchange="importProducts(this)"></label><button type="button" class="btn btn-slate" onclick="importTemplate()">Unduh contoh CSV</button></div>');
+};
+
+// ====== Jual per kemasan ======
+const unitOf = i => i.unit || 1;
+const hasPack = p => !!p && p.packSize > 1 && p.packPrice > 0;
+const packLabel = p => p.packName || 'Kemasan';
+const prodOf = i => DB.products.find(x => x.id === i.productId);
+// Stok (eceran) yang masih boleh dipakai baris ini
+const room = (p, line) => p.stock - cart.reduce((n, i) => n + (i !== line && i.productId === p.id ? i.qty * unitOf(i) : 0), 0);
+const applyUnit = (i, p, unit, customer) => {
+  i.unit = unit;
+  i.name = unit > 1 ? `${p.name} (${packLabel(p)} isi ${unit})` : p.name;
+  i.price = unit > 1 ? p.packPrice : priceFor(p, customer);
+  i.buyPrice = p.buyPrice * unit;
+};
+const customerNow = () => val('p-cus') || 'Pelanggan Umum';
+addCart = pid => {
+  const p = DB.products.find(x => x.id === pid); if (!p) return;
+  const line = cart.find(i => i.productId === pid && unitOf(i) === 1);
+  if (room(p, null) < 1) { playBeep('err'); return toast(`Stok ${p.name} tidak cukup`, 'warn'); }
+  if (line) line.qty += 1;
+  else cart.push({ productId: p.id, name: p.name, price: p.sellPrice, buyPrice: p.buyPrice, qty: 1, unit: 1 });
+  playBeep('ok'); refreshCart();
+};
+setCartQty = (i, value) => {
+  const it = cart[i]; if (!it) return;
+  const p = prodOf(it), n = parseInt(value, 10);
+  if (isNaN(n) || n <= 0) cart.splice(i, 1);
+  else {
+    const max = p ? Math.floor(room(p, it) / unitOf(it)) : n;
+    if (n > max) toast(`Stok maksimal ${max}`, 'warn');
+    it.qty = Math.min(n, Math.max(1, max));
+  }
+  refreshCart();
+};
+stepCart = (i, d) => { if (cart[i]) setCartQty(i, cart[i].qty + d); };
+setUnit = (n, unit, inModal) => {
+  const it = cart[n], p = it && prodOf(it); if (!p) return;
+  const before = cartTotals().total;
+  const max = Math.floor(room(p, it) / unit);
+  if (max < 1) toast(`Stok tidak cukup untuk ${packLabel(p)}`, 'warn');
+  else {
+    const same = cart.find(x => x !== it && x.productId === it.productId && unitOf(x) === unit);
+    applyUnit(it, p, unit, customerNow());
+    it.qty = Math.min(it.qty, max);
+    if (same) { same.qty = Math.min(same.qty + it.qty, Math.floor((room(p, same) + it.qty * unit) / unit)); cart.splice(n, 1); }
+  }
+  refreshCart();
+  if (inModal) syncModalCartUI(before);
+};
+const withUnits = (build, inModal) => () => {
+  const box = document.createElement('div'); box.innerHTML = build();
+  box.querySelectorAll(inModal ? '.mcart-item' : '.cart-item').forEach((row, n) => {
+    const it = cart[n], p = it && prodOf(it);
+    if (!hasPack(p)) return;
+    if (inModal && unitOf(it) > 1) row.querySelector('.ci-top .ci-name').nextElementSibling.textContent = `${fmtRp(it.price)} / ${packLabel(p)}`;
+    const opt = (u, label) => `<option value="${u}" ${unitOf(it) === u ? 'selected' : ''}>${label}</option>`;
+    row.querySelector('.ci-bottom').insertAdjacentHTML('beforebegin', `<select class="select" style="padding:5px 8px;" aria-label="Satuan jual" onchange="setUnit(${n}, Number(this.value), ${inModal})">${opt(1, `Eceran • ${fmtRp(p.sellPrice)}`)}${opt(p.packSize, `${escH(packLabel(p))} isi ${p.packSize} • ${fmtRp(p.packPrice)}`)}</select>`);
+  });
+  return box.innerHTML;
+};
+buildCartList = withUnits(buildCartList, false);
+buildModalCartList = withUnits(buildModalCartList, true);
+repriceCart = customerName => {
+  const before = cartTotals().total;
+  cart.forEach(i => { const p = prodOf(i); if (p) applyUnit(i, p, unitOf(i), customerName); });
+  if (before === cartTotals().total) return;
+  refreshCart();
+  const list = $('m-cart-list'); if (list) list.innerHTML = buildModalCartList();
+  const paid = $('p-paid'); if (paid && Number(paid.value) === before) paid.value = cartTotals().total;
+  recalcPay();
+};
+const baseProdModal = openProdModal;
+openProdModal = id => {
+  baseProdModal(id);
+  const p = id && DB.products.find(x => x.id === id);
+  $('pr-size').closest('.grid-2').insertAdjacentHTML('afterend', formField('Harga jual per kemasan (Rp, kosongkan jika tidak dijual per kemasan)', `<input id="pr-pprice" type="number" min="0" class="input" value="${p?.packPrice || ''}">`));
+};
+
+// ====== Bayar campuran: Tunai + Transfer ======
+const payBase = openPaymentModal, methodBase = onPayMethodChange, calcBase = recalcPay;
+openPaymentModal = () => {
+  payBase();
+  if (!$('p-method')) return;
+  $('p-method').add(new Option('Tunai + Transfer', 'Campuran'), 2);
+  $('p-cash-box').insertAdjacentHTML('beforebegin', `<div id="p-mix-box" style="display:none;">${formField('Dibayar lewat Transfer / QRIS (Rp)', '<input id="p-tr" type="number" min="0" class="input" oninput="recalcPay()">')}</div>`);
+};
+onPayMethodChange = method => {
+  methodBase(method);
+  if ($('p-mix-box')) $('p-mix-box').style.display = method === 'Campuran' ? 'block' : 'none';
+  if (method === 'Campuran') { $('p-cash-box').style.display = 'flex'; $('p-paid').value = ''; recalcPay(); }
+};
+recalcPay = () => {
+  calcBase();
+  if (val('p-method') !== 'Campuran') return;
+  const change = num('p-paid') + num('p-tr') - cartTotals().total;
+  $('p-change').textContent = change >= 0 ? fmtRp(change) : `Kurang ${fmtRp(-change)}`;
+  $('p-change').style.color = change >= 0 ? '#047857' : '#dc2626';
+};
+const receiptBase = showReceipt;
+showReceipt = id => {
+  receiptBase(id);
+  const s = DB.sales.concat(DB.voidedSales).find(x => x.id === id);
+  if (!s?.transfer) return;
+  const row = [...document.querySelectorAll('#receipt-print .receipt-row')].find(r => r.textContent.includes('Bayar (Campuran)'));
+  row?.insertAdjacentHTML('afterend', `<div class="receipt-row"><span>- Tunai</span><span>${fmtRp(s.paid - s.transfer)}</span></div><div class="receipt-row"><span>- Transfer</span><span>${fmtRp(s.transfer)}</span></div>`);
+};
+
+boot();
+let lastLoad = Date.now();
 setInterval(async () => {
-  if (!store || busy) return;
+  if (!store || busy || document.hidden) return;
   const { data } = await sb.from('members').select('role').eq('user_id', currentUser.id);
+  showNet();
+  if (queue().some(mine)) return syncNow();
   if (data && (!data[0] || data[0].role === 'nonaktif')) { logout(); return toast('Akses Anda dicabut oleh admin', 'err'); }
-  load().catch(() => {});
+  if (Date.now() - lastLoad >= 120000) { lastLoad = Date.now(); load().catch(() => {}); }
 }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && store && !busy && Date.now() - lastLoad >= 30000) { lastLoad = Date.now(); load().catch(() => {}); } });
 })();
 </script>
 <script>
