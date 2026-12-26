@@ -1673,6 +1673,7 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
                         <button class="btn btn-indigo-soft" onclick="showReceipt('${s.id}')">Struk</button>
                         ${!s.voided && left ? `<button class="btn btn-amber-soft" onclick="openReturnModal('${s.id}')">Retur</button>` : ''}
                         ${!s.voided ? `<button class="btn btn-rose-soft" onclick="openVoidModal('${s.id}')">Batalkan</button>` : ''}
+                        ${currentUser?.role === 'admin' ? `<button class="btn btn-rose btn-sm" onclick="openDeleteSaleModal('${s.id}')">Hapus</button>` : ''}
                     </div></div></div>`;
             }).join('') || '<div style="text-align:center;color:#94a3b8;padding:30px;">Belum ada transaksi.</div>';
         }
@@ -1742,6 +1743,46 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
             DB.receivables = DB.receivables.filter(x => x.refId !== id);
             s.voided = true; DB.sales.splice(n, 1); DB.voidedSales.push(s);
             refreshView(); toast('Transaksi dibatalkan', 'warn');
+        }
+        function openDeleteSaleModal(id) {
+            if (currentUser?.role !== 'admin') return;
+            const s = DB.sales.find(x => x.id === id) || DB.voidedSales.find(x => x.id === id);
+            if (!s) return;
+            const label = pendek(s.id);
+            const note = s.voided
+                ? 'Transaksi ini sudah dibatalkan. Catatan transaksi, retur, piutang, dan arus kas terkait akan dihapus permanen.'
+                : `Stok barang yang belum diretur akan dikembalikan, serta piutang, retur, dan arus kas terkait (termasuk ${fmtRp(voidMoney(s))} yang sudah masuk) akan dihapus permanen.`;
+            openModal(`Hapus ${escH(label)}`, `<div style="display:flex;flex-direction:column;gap:12px;">
+                <p style="font-size:13px;color:#334155;">Yakin ingin menghapus permanen transaksi <strong>${escH(label)}</strong>? ${note} Tindakan ini tidak bisa dibatalkan.</p>
+                <div class="grid-2"><button class="btn btn-slate" onclick="closeModal()">Batal</button><button class="btn btn-rose" onclick="doDeleteSale('${escH(id)}')">Ya, Hapus</button></div></div>`, 400);
+        }
+        function doDeleteSale(id) {
+            if (currentUser?.role !== 'admin') return;
+            const activeIdx = DB.sales.findIndex(x => x.id === id);
+            const voidIdx = activeIdx < 0 ? DB.voidedSales.findIndex(x => x.id === id) : -1;
+            if (activeIdx < 0 && voidIdx < 0) return;
+            const isVoided = activeIdx < 0;
+            const s = isVoided ? DB.voidedSales[voidIdx] : DB.sales[activeIdx];
+            const relatedRecs = DB.receivables.filter(x => x.refId === id);
+            const escRe = v => String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const keys = [id, pendek(id), ...relatedRecs.map(r => r.id)].filter(Boolean);
+            const noteMatches = note => keys.some(k => new RegExp('(?:^|[^A-Za-z0-9-])' + escRe(k) + '(?:$|[^A-Za-z0-9-])').test(String(note || '')));
+            if (!isVoided) {
+                s.items.forEach(i => restock(i, (i.qty - (i.returned || 0)) * (i.unit || 1), `Hapus ${id}`));
+            }
+            const keptCash = [];
+            let balDelta = 0;
+            DB.cashflows.forEach(c => {
+                if (noteMatches(c.note)) balDelta += c.type === 'in' ? -c.amount : c.amount;
+                else keptCash.push(c);
+            });
+            DB.cashflows = keptCash;
+            DB.cashbox.balance = Math.max(0, DB.cashbox.balance + balDelta);
+            DB.salesReturns = DB.salesReturns.filter(x => x.refId !== id);
+            DB.receivables = DB.receivables.filter(x => x.refId !== id);
+            if (isVoided) DB.voidedSales.splice(voidIdx, 1);
+            else DB.sales.splice(activeIdx, 1);
+            refreshView(); toast('Transaksi dihapus', 'warn');
         }
 
         // ============================================================
@@ -2768,6 +2809,29 @@ doVoid = async id => {
     closeModal(); playBeep('ok'); toast('Transaksi dibatalkan'); navigateTo(currentRoute); segarkan();
   } catch (e) { fail(e); } finally { selesai(); busy = false; }
 };
+doDeleteSale = async id => {
+  if (busy || currentUser?.role !== 'admin') return; busy = true;
+  const selesai = sibuk(document.querySelector('#modal-body .btn-rose'), 'Menghapus…');
+  try {
+    await run(sb.rpc('delete_sale', { p_store: store, p_sale: id }));
+    const activeIdx = DB.sales.findIndex(x => x.id === id);
+    const voidIdx = activeIdx < 0 ? DB.voidedSales.findIndex(x => x.id === id) : -1;
+    if (activeIdx >= 0) {
+      const [x] = DB.sales.splice(activeIdx, 1);
+      x.items.forEach(i => { const p = DB.products.find(v => v.id === i.productId); if (p) p.stock += (i.qty - (i.returned || 0)) * (i.unit || 1); });
+    } else if (voidIdx >= 0) {
+      DB.voidedSales.splice(voidIdx, 1);
+    }
+    DB.salesReturns = DB.salesReturns.filter(x => x.refId !== id);
+    DB.receivables = DB.receivables.filter(x => x.refId !== id);
+    closeModal(); playBeep('ok'); toast('Transaksi dihapus'); navigateTo(currentRoute); segarkan();
+  } catch (e) {
+    if (e?.code === 'PGRST202' || e?.code === '42883' || /delete_sale|Could not find the function/i.test(String(e?.message || ''))) {
+      playBeep('err');
+      toast('Fungsi delete_sale belum terpasang di Supabase. Jalankan file supabase_delete_sale.sql di SQL Editor Supabase dulu.', 'err');
+    } else fail(e);
+  } finally { selesai(); busy = false; }
+};
 saveCashflow = (e, id) => {
   e.preventDefault();
   if (AUTO_CATS.includes(text('cf-cat'))) return toast('Kategori itu dipakai sistem. Gunakan nama lain.', 'warn');
@@ -3044,10 +3108,11 @@ const basePay = openPaymentModal;
 openPaymentModal = () => { if (promoUsed) { posDiscVal = 0; posDiscType = 'nominal'; promoUsed = false; refreshCart(); } basePay(); };
 addEventListener('online', () => { showNet(); syncNow(); });
 addEventListener('offline', showNet);
-const baseReturn = openReturnModal, baseVoid = openVoidModal;
+const baseReturn = openReturnModal, baseVoid = openVoidModal, baseDeleteSale = openDeleteSaleModal;
 const waiting = id => queue().some(x => x.sale.id === id) && (toast('Transaksi ini belum terkirim. Tunggu internet tersambung.', 'warn'), true);
 openReturnModal = id => { if (!waiting(id)) baseReturn(id); };
 openVoidModal = id => { if (!waiting(id)) baseVoid(id); };
+openDeleteSaleModal = id => { if (!waiting(id)) baseDeleteSale(id); };
 
 // ====== Saldo laci (tunai) dipisah dari rekening (Transfer/QRIS) ======
 // Dipanggil di load(). Pengembalian uang (retur/batal) dan arus kas manual dianggap tunai.
