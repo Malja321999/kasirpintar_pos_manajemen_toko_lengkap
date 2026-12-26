@@ -1,6 +1,6 @@
 // Menyimpan aplikasi di perangkat supaya bisa dibuka tanpa internet.
 // Selalu ambil versi terbaru dulu; simpanan hanya dipakai saat jaringan putus.
-const CACHE = 'kasirpintar-v3';
+const CACHE = 'kasirpintar-v4';
 const FILES = ['./', 'index.html',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
