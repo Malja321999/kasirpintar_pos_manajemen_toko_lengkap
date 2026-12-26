@@ -7,6 +7,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#2c3e50">
     <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="icon" type="image/png" href="icon-192.png">
     <!-- Chart.js & Lucide Icons CDN (layout & icons DO NOT depend on these) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js" crossorigin="anonymous"></script>
@@ -557,6 +558,7 @@
 .btn:focus-visible, #theme-btn:focus-visible { outline:3px solid #f59e0b; outline-offset:2px; }
 #sound-btn, #theme-btn { display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; padding:0; border-radius:999px; border:1px solid rgba(255,255,255,.4); background:#1e293b; color:#fff; }
 #theme-btn.floating { position:fixed; top:12px; right:12px; z-index:9999; }
+body:has(#theme-btn.floating) #toast-container { top:58px; }
 html.dark { color-scheme:dark; --navy:#111c27; --navy-dark:#0b131b; --navy-light:#1b2a38; --bg:#0f1820; --surface:#18242f; --border:#2a3a48; --border-dark:#415465; --text:#e6edf3; --text-muted:#9fb0bf; --emerald-bg:#0f2f26; --rose-bg:#3a1d22; --amber-bg:#352a12; }
 html.dark body { background:var(--bg); color:var(--text); }
 html.dark .input, html.dark .select, html.dark .quick-admin, html.dark thead th, html.dark tbody tr:hover, html.dark .search-kbd, html.dark .cat-tab, html.dark .product-card, html.dark .pc-stock, html.dark .cart-head, html.dark .cart-item, html.dark .qty-ctrl, html.dark .cart-foot, html.dark .rpt-card, html.dark #modal-box, html.dark .modal-head, html.dark #modal-footer, html.dark #modal-box, html.dark .modal-head, html.dark .mcart-box, html.dark .mcart-head, html.dark .mcart-item, html.dark #print-area { background:var(--surface); color:var(--text); border-color:var(--border); }
@@ -1969,7 +1971,8 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
             const t = todayISO(), cf = DB.cashflows.filter(c => c.date === t);
             const sum = a => a.reduce((s, x) => s + x.amount, 0);
             const transfers = list => sum(list.flatMap(d => d.payments || []).filter(p => p.date === t && p.method === 'Transfer'));
-            const inn = sum(cf.filter(c => c.type === 'in' && !c.note.startsWith('Penjualan Transfer'))) - transfers(DB.receivables);
+            const mixTfToday = DB.sales.filter(s => s.date === t && s.method === 'Campuran').reduce((n, s) => n + (s.transfer || 0), 0);
+            const inn = sum(cf.filter(c => c.type === 'in' && !c.note.startsWith('Penjualan Transfer'))) - mixTfToday - transfers(DB.receivables);
             const out = sum(cf.filter(c => c.type === 'out')) - transfers(DB.debts);
             return { inn: Math.max(0, inn), out: Math.max(0, out) };
         }
@@ -2146,7 +2149,7 @@ html.dark .btn-sky-soft { background:#0c3048; color:#7dd3fc; }
         // ============================================================
         // 6. ARUS KAS (PEMASUKAN & PENGELUARAN)
         // ============================================================
-        const AUTO_CATS = ['Penjualan', 'Kulakan', 'Pembatalan', 'Retur Penjualan', 'Retur Pembelian', 'Pembayaran piutang', 'Pembayaran hutang', 'Tutup Kasir'];
+        const AUTO_CATS = ['Penjualan', 'Kulakan', 'Pembatalan', 'Retur Penjualan', 'Retur Pembelian', 'Bayar Piutang', 'Bayar Hutang', 'Pembayaran piutang', 'Pembayaran hutang', 'Tutup Kasir'];
         function renderCashflow(el) {
             const tIn = DB.cashflows.filter(c => c.type === 'in').reduce((s, c) => s + c.amount, 0);
             const tOut = DB.cashflows.filter(c => c.type === 'out').reduce((s, c) => s + c.amount, 0);
@@ -2478,9 +2481,9 @@ const kodePerangkat = () => {
   return perangkat;
 };
 const urutanHariIni = () => { try { const u = JSON.parse(localStorage.getItem('kp-urutan')); return u?.tgl === todayISO() ? u.n : 0; } catch (e) { return 0; } };
-const idNota = () => kodePerangkat() + String(urutanHariIni() + 1).padStart(4, '0') + '-ca5e-' + crypto.randomUUID().slice(14);
+const idNota = () => { const n = urutanHariIni() + 1; return kodePerangkat() + (n <= 9999 ? String(n).padStart(4, '0') : crypto.randomUUID().slice(4, 8)) + '-ca5e-' + crypto.randomUUID().slice(14); };
 // Urutan baru dianggap terpakai setelah transaksi tersimpan, agar nomor tidak bolong
-const pakaiUrutan = id => { try { localStorage.setItem('kp-urutan', JSON.stringify({ tgl: todayISO(), n: Math.max(urutanHariIni(), Number(id.slice(4, 8))) })); } catch (e) {} };
+const pakaiUrutan = id => { const seq = Number(id.slice(4, 8)); try { localStorage.setItem('kp-urutan', JSON.stringify({ tgl: todayISO(), n: Number.isFinite(seq) ? Math.max(urutanHariIni(), seq) : urutanHariIni() + 1 })); } catch (e) {} };
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 const queue = () => read(QUEUE_KEY, []);
 const setQueue = q => localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
@@ -3119,7 +3122,8 @@ openDeleteSaleModal = id => { if (!waiting(id)) baseDeleteSale(id); };
 function splitCash(d) {
   const sum = a => a.reduce((n, x) => n + x.amount, 0);
   const tf = list => sum(list.flatMap(x => x.payments || []).filter(p => p.method === 'Transfer'));
-  const bank = sum(d.cashflows.filter(c => c.type === 'in' && c.note.startsWith('Penjualan Transfer'))) + tf(d.receivables) - tf(d.debts);
+  const mixTf = (d.sales || []).filter(s => s.method === 'Campuran').reduce((n, s) => n + (s.transfer || 0), 0);
+  const bank = sum(d.cashflows.filter(c => c.type === 'in' && c.note.startsWith('Penjualan Transfer'))) + mixTf + tf(d.receivables) - tf(d.debts);
   d.cashbox.bank = bank;
   d.cashbox.balance -= bank;
 };
@@ -3176,7 +3180,10 @@ saveBuy = e => {
     if (price !== old) await setPrice(price);
     const r = await sb.rpc('create_purchase', { p_id: buyKey.id, ...args });
     if (!r.error) buyKey = null;
-    else if (price !== old && !isNet(r.error)) await setPrice(old).catch(() => {});
+    else if (price !== old) {
+      if (!isNet(r.error)) await setPrice(old).catch(() => {});
+      else toast('Koneksi terputus setelah harga beli diubah. Periksa apakah pembelian sudah tercatat sebelum mengulang.', 'warn');
+    }
     return r;
   };
   act({ then: (ok, no) => save().then(ok, no) }, 'Pembelian tersimpan');
@@ -3372,6 +3379,7 @@ onPayMethodChange = method => {
   methodBase(method);
   if ($('p-mix-box')) $('p-mix-box').style.display = method === 'Campuran' ? 'block' : 'none';
   if (method === 'Campuran') { $('p-cash-box').style.display = 'flex'; $('p-paid').value = ''; recalcPay(); }
+  else if ($('p-tr')) $('p-tr').value = '';
 };
 recalcPay = () => {
   calcBase();
