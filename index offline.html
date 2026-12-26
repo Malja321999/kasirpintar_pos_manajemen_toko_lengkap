@@ -1529,6 +1529,7 @@
                         <button class="btn btn-indigo-soft" onclick="showReceipt('${s.id}')">Struk</button>
                         ${!s.voided && left ? `<button class="btn btn-amber-soft" onclick="openReturnModal('${s.id}')">Retur</button>` : ''}
                         ${!s.voided ? `<button class="btn btn-rose-soft" onclick="openVoidModal('${s.id}')">Batalkan</button>` : ''}
+                        ${currentUser?.role === 'admin' ? `<button class="btn btn-rose btn-sm" onclick="openDeleteSaleModal('${s.id}')">Hapus</button>` : ''}
                     </div></div></div>`;
             }).join('') || '<div style="text-align:center;color:#94a3b8;padding:30px;">Belum ada transaksi.</div>';
         }
@@ -1598,6 +1599,45 @@
             DB.receivables = DB.receivables.filter(x => x.refId !== id);
             s.voided = true; DB.sales.splice(n, 1); DB.voidedSales.push(s);
             refreshView(); toast('Transaksi dibatalkan', 'warn');
+        }
+        function openDeleteSaleModal(id) {
+            if (currentUser?.role !== 'admin') return;
+            const s = DB.sales.find(x => x.id === id) || DB.voidedSales.find(x => x.id === id);
+            if (!s) return;
+            const note = s.voided
+                ? 'Transaksi ini sudah dibatalkan. Catatan transaksi, retur, piutang, dan arus kas terkait akan dihapus permanen.'
+                : `Stok barang yang belum diretur akan dikembalikan, serta piutang, retur, dan arus kas terkait (termasuk ${fmtRp(voidMoney(s))} yang sudah masuk) akan dihapus permanen.`;
+            openModal(`Hapus ${escH(s.id)}`, `<div style="display:flex;flex-direction:column;gap:12px;">
+                <p style="font-size:13px;color:#334155;">Yakin ingin menghapus permanen transaksi <strong>${escH(s.id)}</strong>? ${note} Tindakan ini tidak bisa dibatalkan.</p>
+                <div class="grid-2"><button class="btn btn-slate" onclick="closeModal()">Batal</button><button class="btn btn-rose" onclick="doDeleteSale('${escH(id)}')">Ya, Hapus</button></div></div>`, 400);
+        }
+        function doDeleteSale(id) {
+            if (currentUser?.role !== 'admin') return;
+            const activeIdx = DB.sales.findIndex(x => x.id === id);
+            const voidIdx = activeIdx < 0 ? DB.voidedSales.findIndex(x => x.id === id) : -1;
+            if (activeIdx < 0 && voidIdx < 0) return;
+            const isVoided = activeIdx < 0;
+            const s = isVoided ? DB.voidedSales[voidIdx] : DB.sales[activeIdx];
+            const relatedRecs = DB.receivables.filter(x => x.refId === id);
+            const escRe = v => String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const keys = [id, ...relatedRecs.map(r => r.id)].filter(Boolean);
+            const noteMatches = note => keys.some(k => new RegExp('(?:^|[^A-Za-z0-9-])' + escRe(k) + '(?:$|[^A-Za-z0-9-])').test(String(note || '')));
+            if (!isVoided) {
+                s.items.forEach(i => restock(i, (i.qty - (i.returned || 0)) * (i.unit || 1), `Hapus ${id}`));
+            }
+            const keptCash = [];
+            let balDelta = 0;
+            DB.cashflows.forEach(c => {
+                if (noteMatches(c.note)) balDelta += c.type === 'in' ? -c.amount : c.amount;
+                else keptCash.push(c);
+            });
+            DB.cashflows = keptCash;
+            DB.cashbox.balance = Math.max(0, DB.cashbox.balance + balDelta);
+            DB.salesReturns = DB.salesReturns.filter(x => x.refId !== id);
+            DB.receivables = DB.receivables.filter(x => x.refId !== id);
+            if (isVoided) DB.voidedSales.splice(voidIdx, 1);
+            else DB.sales.splice(activeIdx, 1);
+            refreshView(); toast('Transaksi dihapus', 'warn');
         }
 
         // ============================================================
